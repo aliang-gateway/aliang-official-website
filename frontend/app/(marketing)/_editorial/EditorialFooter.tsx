@@ -10,6 +10,7 @@ export function EditorialFooter() {
   const siteLinks = [
     { href: "/", label: t("navHome") },
     { href: "/services", label: t("navServices") },
+    { href: "/architecture", label: t("navArchitecture") },
     { href: "/about", label: t("navAbout") },
   ];
 

@@ -8,6 +8,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { path: "", priority: 1.0, changefreq: "weekly" },
     { path: "/services", priority: 0.9, changefreq: "weekly" },
     { path: "/tools/sse-parser", priority: 0.8, changefreq: "monthly" },
+    { path: "/architecture", priority: 0.6, changefreq: "monthly" },
     { path: "/download", priority: 0.7, changefreq: "monthly" },
     { path: "/docs", priority: 0.7, changefreq: "weekly" },
     { path: "/price", priority: 0.7, changefreq: "monthly" },
