@@ -152,12 +152,12 @@ function Node({ id, num, title, lit, cloud, pingKey }: NodeProps) {
         y={y}
         width={NODE_W}
         height={NODE_H}
-        rx={12}
+        rx={10}
       />
       <text className="at-num" x={x + 12} y={y + 20}>
         {num}
       </text>
-      <Glyph name={NODE_ICONS[id]} cx={x + NODE_W / 2} cy={y + 36} />
+      <Glyph name={NODE_ICONS[id]} cx={x + NODE_W / 2} cy={y + 36} size={28} />
       <text className="at-node-t" x={x + NODE_W / 2} y={y + 70} textAnchor="middle">
         {title}
       </text>
@@ -167,11 +167,11 @@ function Node({ id, num, title, lit, cloud, pingKey }: NodeProps) {
 
 /** Protocol badge pinned on a wire — latin token, locale-free. */
 function Tag({ x, y, t, tone, klass }: { x: number; y: number; t: string; tone: "a" | "t" | "d"; klass?: string }) {
-  const w = t.length * 7.4 + 16;
+  const w = t.length * 6.7 + 14;
   return (
     <g className={`tag-${tone}${klass ? ` ${klass}` : ""}`}>
-      <rect className="tag-box" x={x - w / 2} y={y - 11} width={w} height={20} rx={10} />
-      <text className="tag-txt" x={x} y={y + 4} textAnchor="middle">
+      <rect className="tag-box" x={x - w / 2} y={y - 9} width={w} height={18} rx={9} />
+      <text className="tag-txt" x={x} y={y + 3.5} textAnchor="middle">
         {t}
       </text>
     </g>
@@ -303,9 +303,9 @@ export function SheetBase({
         <text className="at-zone" x={215} y={72} textAnchor="middle">{L.devices}</text>
         <text className="at-zone" x={602} y={72} textAnchor="middle">{L.network}</text>
         <text className="at-zone" x={1007} y={72} textAnchor="middle">{L.cloud}</text>
-        <line className="az-rule" x1={70} y1={80} x2={360} y2={80} />
-        <line className="az-rule" x1={430} y1={80} x2={780} y2={80} />
-        <line className="az-rule" x1={890} y1={80} x2={1130} y2={80} />
+        <line className="az-rule" x1={70} y1={80} x2={350} y2={80} />
+        <line className="az-rule" x1={430} y1={80} x2={775} y2={80} />
+        <line className="az-rule" x1={855} y1={80} x2={1130} y2={80} />
 
         {/* base wires (f-* = carrier family, isolated via the legend) */}
         <g className="base-wires">
@@ -325,7 +325,7 @@ export function SheetBase({
         <text className="tag-mini tm-t" x={268} y={538}>{L.tPiko}</text>
 
         {/* protocol badges on the wires */}
-        <Tag x={600} y={176} t="REST·WS" tone="a" />
+        <Tag x={600} y={116} t="REST·WS" tone="a" />
         <Tag x={600} y={294} t="WS" tone="a" />
         <Tag x={600} y={374} t="LLM" tone="t" />
         <Tag x={600} y={452} t="TUN" tone="t" />
@@ -366,7 +366,7 @@ export function SheetBase({
             <circle
               key={`c${i}`}
               className={`demo-comet ct-${s.tone}`}
-              r={5}
+              r={4}
               style={{ offsetPath: `path("${s.d ?? `M ${s.x1} ${s.y1} L ${s.x2} ${s.y2}`}")` }}
             />
           ))}
@@ -390,7 +390,7 @@ export function SheetBase({
 export function MeshDiagram({ L }: { L: DiagramLabels }) {
   return (
     <div className="arch-fig-scroll">
-      <svg className="arch-fig" viewBox="0 0 1200 360" role="img" aria-label={`ARCH-02 · ${L.lanLabel}`}>
+      <svg className="arch-fig" viewBox="0 0 1200 300" role="img" aria-label={`ARCH-02 · ${L.lanLabel}`}>
         <defs>
           <marker id="m2-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
             <path d="M0,0 L10,5 L0,10 z" className="mk-accent" />
@@ -405,51 +405,51 @@ export function MeshDiagram({ L }: { L: DiagramLabels }) {
 
         <g className="an-n">
           <title>{L.pc}</title>
-          <rect className="an-box" x={60} y={118} width={240} height={NODE_H} rx={12} />
+          <rect className="an-box" x={60} y={58} width={240} height={NODE_H} rx={12} />
           <text className="at-num" x={72} y={138}>01</text>
           <Glyph name="computer" cx={180} cy={154} />
           <text className="at-node-t" x={180} y={188} textAnchor="middle">{L.pc}</text>
         </g>
         <g className="an-n">
           <title>{L.peer}</title>
-          <rect className="an-box" x={900} y={118} width={240} height={NODE_H} rx={12} />
+          <rect className="an-box" x={900} y={58} width={240} height={NODE_H} rx={12} />
           <text className="at-num" x={912} y={138}>02</text>
           <Glyph name="devices" cx={1020} cy={154} />
           <text className="at-node-t" x={1020} y={188} textAnchor="middle">{L.peer}</text>
         </g>
 
         {/* LAN direct */}
-        <line className="ae ae-session" x1={300} y1={150} x2={900} y2={150} markerEnd="url(#m2-accent)" markerStart="url(#m2-accent)" />
-        <Tag x={600} y={150} t="LAN" tone="a" />
+        <line className="ae ae-session" x1={300} y1={90} x2={900} y2={90} markerEnd="url(#m2-accent)" markerStart="url(#m2-accent)" />
+        <Tag x={600} y={90} t="LAN" tone="a" />
         <text className="at-note at-bg" x={600} y={176} textAnchor="middle">{L.lanNote}</text>
 
         {/* UDP punch */}
-        <line className="ae ae-data" x1={300} y1={185} x2={900} y2={185} markerEnd="url(#m2-data)" markerStart="url(#m2-data)" />
-        <Tag x={600} y={185} t="UDP" tone="d" />
-        <text className="at-note at-bg" x={600} y={211} textAnchor="middle">{L.udpNote}</text>
+        <line className="ae ae-data" x1={300} y1={125} x2={900} y2={125} markerEnd="url(#m2-data)" markerStart="url(#m2-data)" />
+        <Tag x={600} y={125} t="UDP" tone="d" />
+        <text className="at-note at-bg" x={600} y={151} textAnchor="middle">{L.udpNote}</text>
 
         {/* piko relay via cloud chip */}
         <path
           className="ae ae-tunnel ae-dotted"
-          d="M300,196 C520,300 680,300 900,196"
+          d="M300,136 C520,240 680,240 900,136"
           fill="none"
           markerEnd="url(#m2-tunnel)"
           markerStart="url(#m2-tunnel)"
         />
-        <rect className="an-chip" x={522} y={242} width={156} height={48} rx={24} />
-        <Glyph name="relay" cx={600} cy={264} size={20} />
-        <text className="tag-mini tm-t" x={600} y={284} textAnchor="middle">PIKO</text>
-        <text className="at-note" x={600} y={330} textAnchor="middle">{L.relayNote}</text>
+        <rect className="an-chip" x={522} y={182} width={156} height={48} rx={24} />
+        <Glyph name="relay" cx={600} cy={204} size={20} />
+        <text className="tag-mini tm-t" x={600} y={224} textAnchor="middle">PIKO</text>
+        <text className="at-note" x={600} y={262} textAnchor="middle">{L.relayNote}</text>
 
         {/* signal packets — LAN and relay carry traffic; punch stays still */}
         <line className="pkt pkt-a" x1={300} y1={150} x2={900} y2={150} />
         <path className="pkt pkt-t pkt-late" d="M300,196 C520,300 680,300 900,196" fill="none" />
 
         {/* sheet stamps */}
-        <path className="az-mark" d="M28,316 v14 M21,323 h14" />
-        <path className="az-mark" d="M1172,316 v14 M1165,323 h14" />
-        <text className="at-stamp" x={52} y={349}>{L.gridNote}</text>
-        <text className="at-stamp" x={1148} y={349} textAnchor="end">{L.sheetNo}</text>
+        <path className="az-mark" d="M28,256 v14 M21,263 h14" />
+        <path className="az-mark" d="M1172,256 v14 M1165,263 h14" />
+        <text className="at-stamp" x={52} y={289}>{L.gridNote}</text>
+        <text className="at-stamp" x={1148} y={289} textAnchor="end">{L.sheetNo}</text>
       </svg>
     </div>
   );
@@ -484,8 +484,8 @@ export function ForwardDiagram({ L }: { L: Record<string, string> }) {
 
         {/* zone hint */}
         <line className="az-sep" x1={600} y1={54} x2={600} y2={252} />
-        <text className="at-zone" x={330} y={72} textAnchor="middle">{L.fzEdge}</text>
-        <text className="at-zone" x={880} y={72} textAnchor="middle">{L.fzCluster}</text>
+        <text className="at-zone" x={308} y={72} textAnchor="middle">{L.fzEdge}</text>
+        <text className="at-zone" x={892} y={72} textAnchor="middle">{L.fzCluster}</text>
 
         {/* through-line + packet, under the stations */}
         <line className="ae ae-data" x1={90} y1={Y} x2={1110} y2={Y} opacity={0.25} />
@@ -496,22 +496,22 @@ export function ForwardDiagram({ L }: { L: Record<string, string> }) {
           const x2 = stations[i + 1].x - 28;
           const cls = segClass[tone];
           return (
-            <line key={i} className={cls} x1={x1} y1={Y} x2={x2} y2={Y} markerEnd={tone === "r" ? "url(#m3-tunnel)" : tone === "c" ? "url(#m3-accent)" : undefined} />
+            <line key={i} className={cls} x1={x1} y1={Y} x2={x2} y2={Y} markerEnd={tone === "r" ? "url(#m3-tunnel)" : "url(#m3-accent)"} />
           );
         })}
 
         {stations.map((s) => (
           <g key={s.num} className="an-n">
             <title>{s.label}</title>
-            <circle className="an-box an-box-cld" cx={s.x} cy={Y} r={26} />
+            <circle className="an-box an-box-cld" cx={s.x} cy={Y} r={24} />
             <text className="at-num" x={s.x - 12} y={Y - 30}>{s.num}</text>
             <Glyph name={s.icon} cx={s.x} cy={Y} size={26} />
-            <text className="at-node-t" x={s.x} y={Y + 52} textAnchor="middle">{s.label}</text>
+            <text className="at-node-t" x={s.x} y={Y + 48} textAnchor="middle">{s.label}</text>
           </g>
         ))}
 
         {/* ticket annotation above the verify station */}
-        <text className="tag-mini tm-t" x={964} y={118} textAnchor="middle">ES256</text>
+        <text className="tag-mini tm-t" x={1037} y={142} textAnchor="middle">ES256</text>
 
         {/* sheet stamps */}
         <path className="az-mark" d="M28,266 v14 M21,273 h14" />
@@ -553,27 +553,27 @@ export function TerminalDiagram({ L }: { L: Record<string, string> }) {
         </g>
 
         {/* the two entries converge on one PTY */}
-        <line className="ae ae-session" x1={300} y1={86} x2={700} y2={122} markerEnd="url(#m4-accent)" />
-        <line className="ae ae-data" x1={300} y1={214} x2={700} y2={178} markerEnd="url(#m4-data)" />
+        <line className="ae ae-session" x1={300} y1={86} x2={760} y2={122} markerEnd="url(#m4-accent)" />
+        <line className="ae ae-data" x1={300} y1={214} x2={760} y2={178} markerEnd="url(#m4-data)" />
         <text className="at-note at-bg" x={430} y={88} textAnchor="middle">{L.tPhoneNote}</text>
         <text className="at-note at-bg" x={430} y={216} textAnchor="middle">{L.tWebNote}</text>
 
         <g className="an-n an-cloud">
           <title>{L.pty}</title>
-          <rect className="an-box an-box-cld" x={700} y={96} width={380} height={110} rx={12} />
-          <text className="at-num" x={714} y={118}>03</text>
-          <Glyph name="terminal" cx={808} cy={140} size={34} />
-          <text className="at-title" x={940} y={138} textAnchor="middle">{L.pty}</text>
-          <text className="at-sub" x={940} y={158} textAnchor="middle">{L.ptySub}</text>
+          <rect className="an-box an-box-cld" x={760} y={96} width={380} height={110} rx={12} />
+          <text className="at-num" x={774} y={118}>03</text>
+          <Glyph name="terminal" cx={868} cy={140} size={34} />
+          <text className="at-title" x={1000} y={138} textAnchor="middle">{L.pty}</text>
+          <text className="at-sub" x={1000} y={158} textAnchor="middle">{L.ptySub}</text>
         </g>
 
         {/* replay back to phone */}
-        <path className="ae ae-dotted ae-session" d="M700,206 C520,276 420,262 310,150" markerEnd="url(#m4-accent)" fill="none" />
-        <text className="at-note" x={520} y={272} textAnchor="middle">{L.tReplay}</text>
+        <path className="ae ae-dotted ae-session" d="M760,206 C560,286 430,258 302,214" markerEnd="url(#m4-accent)" fill="none" />
+        <text className="at-note" x={540} y={282} textAnchor="middle">{L.tReplay}</text>
 
         {/* packets */}
-        <line className="pkt pkt-a" x1={300} y1={86} x2={700} y2={122} />
-        <line className="pkt pkt-d pkt-late" x1={300} y1={214} x2={700} y2={178} />
+        <line className="pkt pkt-a" x1={300} y1={86} x2={760} y2={122} />
+        <line className="pkt pkt-d pkt-late" x1={300} y1={214} x2={760} y2={178} />
 
         {/* sheet stamps */}
         <path className="az-mark" d="M28,266 v14 M21,273 h14" />

@@ -707,7 +707,7 @@
           "「手机发起公网端口转发」把内网端口暴露成公网地址,链路分两层:设备端连 piko 隧道、公网边缘走 frp 隧道腿。",
           "发起:手机/仪表盘创建映射(存 PostgreSQL),PhoneServer 用 EC P-256 私钥签 route ticket(ES256,claims 含设备端点与同账号 .mesh,TTL 1 小时),经 tunnel.configure 帧下发 agent。",
           "agent 收到后连 piko upstream(出站长连),注册 <设备ID>.tcp 及 .mesh 端点。",
-          "HTTP 访问链(tunnel.aliang.one):域名 → nginx TLS → frps → frpc 反灌集群 ingress → tunnel-gateway 按 Host slug 路由(/_piko → piko)→ piko 验票 → agent 本地端口。",
+          "HTTP 访问链(tunnel.aliang.one):域名 → nginx TLS → frps → frpc 反灌集群 ingress → tunnel-gateway 按 Host slug 路由到 piko → 验票后转给 agent 本地端口。",
           "裸 TCP(SSH/RDP 等保持连接型)另走一条专用端口段 → frps → 网关 TCP 段 → 按映射表签发 tcp 票据 → piko → agent .tcp 端点。",
           "围栏:agent 侧有私网目标门控与会话窗口硬围栏;token 过期/续期会整会话重建隧道(指纹含 token 与过期时间)。"
         ],

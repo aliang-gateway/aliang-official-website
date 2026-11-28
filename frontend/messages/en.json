@@ -707,7 +707,7 @@
           "Publishing an internal port as a public address has two layers: the device side connects the piko tunnel, and the public edge rides frp tunnel legs.",
           "Initiation: the phone/dashboard creates a mapping (stored in PostgreSQL); PhoneServer signs a route ticket with an EC P-256 key (ES256, claims list the device endpoints plus same-account .mesh, TTL 1 hour) and dispatches it via a tunnel.configure frame.",
           "On receipt the agent connects the piko upstream (outbound long connection) and registers <deviceID>.tcp and .mesh endpoints.",
-          "The HTTP access chain (tunnel.aliang.one): domain → nginx TLS → frps → frpc back into cluster ingress → tunnel-gateway routes by Host slug (/_piko → piko) → piko verifies the ticket → the agent's local port.",
+          "The HTTP access chain (tunnel.aliang.one): domain → nginx TLS → frps → frpc back into cluster ingress → tunnel-gateway routes by Host slug to piko → ticket verified → the agent's local port.",
           "Bare TCP (SSH/RDP and other long-lived protocols) takes a separate path: a dedicated public TCP port range → frps → gateway TCP section → tcp ticket signed per the mapping table → piko → the agent's .tcp endpoint.",
           "Guardrails: the agent gates private targets and hard-caps the session window; token expiry/renewal rebuilds the tunnel session (the fingerprint includes token and expiry)."
         ],
@@ -854,7 +854,7 @@
         "psSub": "Session hub · k8s",
         "llm": "LLM gateway",
         "llmSub": "Model channel · sub2api",
-        "piko": "piko relay",
+        "piko": "Piko relay",
         "pikoSub": "Tunnel · fallback carrier",
         "cos": "Aliang Transfer",
         "cosSub": "Assets · transfer objects",
