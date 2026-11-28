@@ -939,7 +939,22 @@
             "✓ The receiver verifies and lands the file — done"
           ]
         }
-      }
+      },
+      "heroStats": [
+        {
+          "v": "3+1",
+          "k": "ends · net · cloud"
+        },
+        {
+          "v": "5",
+          "k": "playable link demos"
+        },
+        {
+          "v": "7",
+          "k": "chapters, top to bottom"
+        }
+      ],
+      "heroStatsAria": "Hero specs: ends / demo links / chapters"
     }
   },
   "footer": {

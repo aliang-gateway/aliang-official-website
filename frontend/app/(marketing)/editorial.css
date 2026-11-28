@@ -1801,6 +1801,7 @@ section {
 .arch-stamp-rule { flex: 1; height: 1px; background: var(--line); }
 .arch-hero .display { margin-top: 16px; }
 .arch-hero-lead { margin-top: 18px; max-width: 72ch; }
+.arch-hero-stats { margin-top: 30px; padding-top: 22px; border-top: 1px solid var(--line-soft); max-width: 720px; }
 
 /* ---- chapters ---- */
 .arch-section { padding: 74px 0 66px; border-top: 1px solid var(--line-soft); scroll-margin-top: 92px; }
@@ -1891,6 +1892,30 @@ section {
 
 /* plates get slightly deeper nodes */
 .an-box { filter: drop-shadow(0 6px 12px rgba(21, 20, 15, 0.1)); }
+
+/* interactive legend: hovering a carrier family isolates it on the sheet */
+.arch-plate[data-carrier] .base-wires .ae { opacity: 0.12; transition: opacity 0.2s ease; }
+.arch-plate[data-carrier="a"] .base-wires .ae.f-a { opacity: 1; }
+.arch-plate[data-carrier="t"] .base-wires .ae.f-t { opacity: 1; }
+.arch-plate[data-carrier="d"] .base-wires .ae.f-d { opacity: 1; }
+.arch-plate[data-carrier="r"] .base-wires .ae.f-r { opacity: 1; }
+.arch-plate[data-carrier] .pkt-layer { opacity: 0; }
+.arch-plate[data-carrier="a"] .pkt-layer .pkt-a { opacity: 0.95; }
+.arch-plate[data-carrier="t"] .pkt-layer .pkt-t { opacity: 0.95; }
+.arch-plate[data-carrier="d"] .pkt-layer .pkt-d { opacity: 0.95; }
+.arch-plate[data-carrier] .tag-a,
+.arch-plate[data-carrier] .tag-t,
+.arch-plate[data-carrier] .tag-d,
+.arch-plate[data-carrier] .tag-mini { opacity: 0.12; }
+.arch-plate[data-carrier="a"] .tag-a { opacity: 1; }
+.arch-plate[data-carrier="t"] .tag-t { opacity: 1; }
+.arch-plate[data-carrier="d"] .tag-d { opacity: 1; }
+.arch-plate[data-carrier="r"] .tag-mini.tm-t { opacity: 1; }
+.arch-legend li[data-carrier] { cursor: pointer; }
+.arch-legend li[data-carrier]:hover,
+.arch-legend li[data-carrier]:focus-visible { color: var(--accent-ink); }
+.arch-legend li[data-carrier]:hover::before,
+.arch-legend li[data-carrier]:focus-visible::before { width: 34px; }
 
 /* ---- legend ---- */
 .arch-legend { display: flex; align-items: baseline; gap: 18px; flex-wrap: wrap; padding: 2px 6px 0; }
