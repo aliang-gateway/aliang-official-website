@@ -33,11 +33,15 @@ export function TopologyExplorer({
   demo,
   legend,
   legendTitle,
+  sheetTitle,
+  sheetNo,
 }: {
   L: DiagramLabels;
   demo: DemoLabels;
   legend: { c: string; text: string }[];
   legendTitle: string;
+  sheetTitle: string;
+  sheetNo: string;
 }) {
   const [scenario, setScenario] = useState<ScenarioId>("topo");
   const [carrier, setCarrier] = useState<string | null>(null);
@@ -109,6 +113,10 @@ export function TopologyExplorer({
 
   return (
     <div className="arch-explorer">
+      <div className="arch-plate-head arch-explorer-head">
+        <span className="arch-plate-name">{sheetTitle}</span>
+        <span className="arch-plate-no">{sheetNo}</span>
+      </div>
       <div className="arch-tabs" role="tablist" aria-label={demo.hint}>
         {DEMO_TABS.map(({ id, key }) => (
           <button

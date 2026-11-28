@@ -158,11 +158,7 @@ export default async function ArchitecturePage() {
 
               {diagram === "overview" && (
                 <>
-                  <div className="arch-plate" data-reveal data-reveal-delay="1">
-                    <div className="arch-plate-head">
-                      <span className="arch-plate-name">{t.raw("diagramLabels.sheetTitle")}</span>
-                      <span className="arch-plate-no">ARCH-01</span>
-                    </div>
+                  <div data-reveal data-reveal-delay="1">
                     <TopologyExplorer
                       L={diagramLabels}
                       demo={demoLabels}
@@ -173,6 +169,8 @@ export default async function ArchitecturePage() {
                         { c: "d", text: legend[2] },
                         { c: "r", text: legend[3] },
                       ]}
+                      sheetTitle={t.raw("diagramLabels.sheetTitle")}
+                      sheetNo="ARCH-01"
                     />
                   </div>
                 </>
