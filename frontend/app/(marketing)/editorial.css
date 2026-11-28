@@ -1801,7 +1801,8 @@ section {
 .arch-stamp-rule { flex: 1; height: 1px; background: var(--line); }
 .arch-hero .display { margin-top: 16px; }
 .arch-hero-lead { margin-top: 18px; max-width: 72ch; }
-.arch-hero-stats { margin-top: 30px; padding-top: 22px; border-top: 1px solid var(--line-soft); max-width: 720px; }
+.arch-hero-stats { margin-top: 30px; padding-top: 22px; border-top: 1px solid var(--line-soft); }
+.arch-hero .lead { max-width: 70ch; }
 
 /* ---- chapters ---- */
 .arch-section { padding: 74px 0 66px; border-top: 1px solid var(--line-soft); scroll-margin-top: 92px; }
@@ -1813,6 +1814,7 @@ section {
   white-space: nowrap;
 }
 .arch-chapter-head .display { font-size: clamp(30px, 3.4vw, 52px); }
+.arch-chapter-head .label { margin-bottom: 10px; }
 .arch-chapter-head .lead { margin-top: 12px; max-width: 70ch; }
 
 /* ---- blueprint plate ---- */
@@ -1923,10 +1925,11 @@ section {
 .arch-legend ul { display: flex; flex-wrap: wrap; gap: 10px 22px; list-style: none; padding: 0; margin: 0; }
 .arch-legend li { position: relative; padding-left: 34px; font-size: 12.5px; line-height: 1.5; color: var(--ink-soft); }
 .arch-legend li::before { content: ""; position: absolute; left: 0; top: 0.62em; width: 24px; height: 0; }
-.lg-session::before { border-top: 2.5px solid var(--accent); }
-.lg-tunnel::before { border-top: 2px dashed #a4770f; }
-.lg-data::before { border-top: 1.5px dashed var(--ink-muted); }
-.lg-relay::before { border-top: 2px dotted #a4770f; }
+/* swatches driven by data-carrier (legend lives in the explorer now) */
+.arch-legend li[data-carrier="a"]::before { border-top: 2.5px solid var(--accent); }
+.arch-legend li[data-carrier="t"]::before { border-top: 2px dashed #a4770f; }
+.arch-legend li[data-carrier="d"]::before { border-top: 1.5px dashed var(--ink-muted); }
+.arch-legend li[data-carrier="r"]::before { border-top: 2px dotted #a4770f; }
 
 /* ---- body: points + flow rail ---- */
 .arch-body { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 34px; align-items: start; margin-top: 28px; }
@@ -2016,8 +2019,8 @@ section {
   .arch-chapter-head { gap: 14px; }
 }
 @media (max-width: 640px) {
-  .arch-demo-bar { flex-wrap: wrap; row-gap: 10px; }
-  .arch-demo-dots { flex-wrap: wrap; }
+  .arch-demo-bar { row-gap: 10px; }
+  .arch-demo-dots { flex-wrap: wrap; row-gap: 8px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .arch-fig-scroll { scroll-behavior: auto; }
@@ -2091,10 +2094,10 @@ section {
 
 /* caption bar under the sheet */
 .arch-demo-bar {
-  display: flex; align-items: center; justify-content: flex-start; gap: 14px;
+  display: flex; align-items: center; flex-wrap: wrap; gap: 10px 14px;
   margin-top: 14px; padding: 12px 16px;
   border: 1px solid var(--line); border-radius: 12px; background: var(--paper-warm);
-  min-height: 48px;
+  min-height: 52px;
 }
 .arch-demo-shot {
   flex: 0 0 auto; padding: 5px 9px;
@@ -2102,6 +2105,7 @@ section {
   border: 1px solid var(--line); border-radius: 999px; background: var(--bone);
 }
 .arch-demo-cap {
+  flex: 1 1 240px; min-width: 0;
   font: 700 14px/1.5 var(--sans); color: var(--ink);
   animation: arch-cap-in 0.35s ease both;
 }
@@ -2110,7 +2114,7 @@ section {
   to { opacity: 1; transform: none; }
 }
 .arch-demo-cap.is-done { color: var(--accent-ink); }
-.arch-demo-dots { display: flex; align-items: center; gap: 7px; flex: 0 0 auto; }
+.arch-demo-dots { display: inline-flex; align-items: center; gap: 7px; flex: 0 0 auto; margin-left: auto; }
 .arch-demo-dots button {
   width: 9px; height: 9px; border-radius: 999px; border: 1.5px solid var(--ink-muted);
   background: transparent; padding: 0; cursor: pointer; transition: all 0.15s ease;
@@ -2118,12 +2122,14 @@ section {
 .arch-demo-dots button.seen { background: var(--accent-soft); border-color: var(--accent-soft); }
 .arch-demo-dots button.on { background: var(--accent); border-color: var(--accent); transform: scale(1.25); }
 .arch-demo-replay {
-  margin-left: 8px; font: 800 11px/1 var(--mono); letter-spacing: 0.12em;
+  display: inline-flex; align-items: center; gap: 6px;
+  font: 800 11px/1 var(--mono); letter-spacing: 0.12em;
   color: var(--accent-ink); border: 1px solid var(--line); border-radius: 999px;
   padding: 7px 12px; background: var(--bone); cursor: pointer;
   white-space: nowrap; flex: 0 0 auto;
   transition: all 0.15s ease;
 }
+.arch-replay-ico { font-size: 13px; line-height: 1; translate: 0 -0.5px; }
 .arch-demo-replay:hover { border-color: var(--accent); background: var(--accent-wash); }
 
 /* blueprint title block (sheet name + number, like a real drawing set) */
@@ -2134,6 +2140,7 @@ section {
   border-bottom: 1px dashed var(--line);
 }
 .arch-plate-name { font: 800 13px/1.2 var(--sans); letter-spacing: 0.06em; color: var(--ink-soft); }
+.arch-plate-head .arch-plate-no { margin-left: auto; }
 .arch-plate-no { font: 800 10px/1 var(--mono); letter-spacing: 0.22em; color: #a4770f; }
 
 /* chapter → overview demo jump chip */
