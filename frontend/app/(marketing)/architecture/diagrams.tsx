@@ -102,13 +102,15 @@ type NodeProps = {
   title: string;
   lit?: boolean;
   cloud?: boolean;
+  pingKey?: string;
 };
 
-function Node({ id, num, title, lit, cloud }: NodeProps) {
+function Node({ id, num, title, lit, cloud, pingKey }: NodeProps) {
   const { x, y } = NODE_POS[id];
   return (
     <g className={`an-n${lit ? " an-n-lit" : ""}`}>
       <title>{title}</title>
+      {lit && pingKey && <rect key={pingKey} className="node-ping" x={x - 7} y={y - 7} width={NODE_W + 14} height={NODE_H + 14} rx={18} />}
       <rect
         className={cloud ? "an-box an-box-cld" : "an-box"}
         x={x}
@@ -129,10 +131,10 @@ function Node({ id, num, title, lit, cloud }: NodeProps) {
 }
 
 /** Protocol badge pinned on a wire — latin token, locale-free. */
-function Tag({ x, y, t, tone }: { x: number; y: number; t: string; tone: "a" | "t" | "d" }) {
+function Tag({ x, y, t, tone, klass }: { x: number; y: number; t: string; tone: "a" | "t" | "d"; klass?: string }) {
   const w = t.length * 7.4 + 16;
   return (
-    <g className={`tag-${tone}`}>
+    <g className={`tag-${tone}${klass ? ` ${klass}` : ""}`}>
       <rect className="tag-box" x={x - w / 2} y={y - 11} width={w} height={20} rx={10} />
       <text className="tag-txt" x={x} y={y + 4} textAnchor="middle">
         {t}
@@ -205,10 +207,12 @@ export function SheetBase({
   L,
   scenario = "topo",
   step = 0,
+  pingKey = "",
 }: {
   L: DiagramLabels;
   scenario?: ScenarioId;
   step?: number;
+  pingKey?: string;
 }) {
   const demo = scenario !== "topo";
   const def = demo ? SCENARIOS[scenario][Math.min(step, SCENARIOS[scenario].length - 1)] : null;
@@ -273,13 +277,13 @@ export function SheetBase({
         <Tag x={600} y={520} t="TX" tone="d" />
 
         {/* nodes */}
-        <Node id="phone" num="01" title={nodeTitle("phone")} lit={litNodes.has("phone")} />
-        <Node id="pc" num="02" title={nodeTitle("pc")} lit={litNodes.has("pc")} />
-        <Node id="peer" num="03" title={nodeTitle("peer")} lit={litNodes.has("peer")} />
-        <Node id="ps" num="04" title={nodeTitle("ps")} lit={litNodes.has("ps")} cloud />
-        <Node id="llm" num="05" title={nodeTitle("llm")} lit={litNodes.has("llm")} cloud />
-        <Node id="piko" num="06" title={nodeTitle("piko")} lit={litNodes.has("piko")} cloud />
-        <Node id="tx" num="07" title={nodeTitle("tx")} lit={litNodes.has("tx")} cloud />
+        <Node id="phone" num="01" title={nodeTitle("phone")} lit={litNodes.has("phone")} pingKey={pingKey} />
+        <Node id="pc" num="02" title={nodeTitle("pc")} lit={litNodes.has("pc")} pingKey={pingKey} />
+        <Node id="peer" num="03" title={nodeTitle("peer")} lit={litNodes.has("peer")} pingKey={pingKey} />
+        <Node id="ps" num="04" title={nodeTitle("ps")} lit={litNodes.has("ps")} cloud pingKey={pingKey} />
+        <Node id="llm" num="05" title={nodeTitle("llm")} lit={litNodes.has("llm")} cloud pingKey={pingKey} />
+        <Node id="piko" num="06" title={nodeTitle("piko")} lit={litNodes.has("piko")} cloud pingKey={pingKey} />
+        <Node id="tx" num="07" title={nodeTitle("tx")} lit={litNodes.has("tx")} cloud pingKey={pingKey} />
 
         {/* always-on packets, topography mode only */}
         {scenario === "topo" && (
@@ -301,8 +305,19 @@ export function SheetBase({
               <line key={i} className={`demo-wire dw-${s.tone}`} x1={s.x1} y1={s.y1} x2={s.x2} y2={s.y2} />
             ),
           )}
+        {/* comet heads riding the active wires */}
+        {demo &&
+          activeSegs.map((s, i) => (
+            <circle
+              key={`c${i}`}
+              className={`demo-comet ct-${s.tone}`}
+              r={5}
+              style={{ offsetPath: `path("${s.d ?? `M ${s.x1} ${s.y1} L ${s.x2} ${s.y2}`}")` }}
+            />
+          ))}
+
         {/* probe result mark on the current step */}
-        {demo && def?.mark && <Tag x={def.mark.x} y={def.mark.y} t={def.mark.t} tone={def.mark.tone} />}
+        {demo && def?.mark && <Tag x={def.mark.x} y={def.mark.y} t={def.mark.t} tone={def.mark.tone} klass="tag-mark" />}
 
         {/* sheet stamps */}
         <path className="az-mark" d="M28,20 v16 M20,28 h16" />

@@ -1990,9 +1990,14 @@ section {
   .arch-tools-grid { grid-template-columns: 1fr; }
   .arch-chapter-head { gap: 14px; }
 }
+@media (max-width: 640px) {
+  .arch-demo-bar { flex-wrap: wrap; row-gap: 10px; }
+  .arch-demo-dots { flex-wrap: wrap; }
+}
 @media (prefers-reduced-motion: reduce) {
   .arch-fig-scroll { scroll-behavior: auto; }
   .pkt, .arch-steps::after, .demo-wire, .arch-demo-cap { animation: none; }
+  .demo-comet, .node-ping { animation: none; opacity: 0; }
 }
 
 /* ---- topology explorer: tabs + stepwise demo ---- */
@@ -2014,6 +2019,10 @@ section {
 .sheet-focus .base-wires { opacity: 0.15; }
 .sheet-focus .pkt-layer { opacity: 0; }
 .sheet-focus .tag-a, .sheet-focus .tag-t, .sheet-focus .tag-d, .sheet-focus .tag-mini { opacity: 0.15; }
+/* verdict marks stay readable during focus */
+.sheet-focus .tag-mark { opacity: 1; }
+.tag-mark .tag-box { stroke-width: 1.5; }
+.tag-mark .tag-txt { font-weight: 800; }
 .sheet-focus .an-n { opacity: 0.25; transition: opacity 0.35s ease; }
 .an-n { transition: opacity 0.35s ease; }
 .an-n-lit { opacity: 1 !important; }
@@ -2029,6 +2038,31 @@ section {
 .dw-t { stroke: #a4770f; }
 .dw-d { stroke: var(--ink-muted); }
 @keyframes arch-demo { to { stroke-dashoffset: -22; } }
+
+/* comet head riding the active wire (progressive enhancement: hidden
+   entirely where offset-path is unsupported) */
+.demo-comet { opacity: 0; }
+@supports (offset-path: path("M0,0 L1,1")) {
+  .demo-comet {
+    opacity: 1; offset-rotate: 0deg;
+    animation: arch-comet 1.15s linear infinite;
+  }
+}
+.demo-comet.ct-a { fill: var(--accent); filter: drop-shadow(0 0 6px rgba(20, 122, 79, 0.55)); }
+.demo-comet.ct-t { fill: #a4770f; filter: drop-shadow(0 0 6px rgba(164, 119, 15, 0.5)); }
+.demo-comet.ct-d { fill: var(--ink-muted); }
+@keyframes arch-comet { from { offset-distance: 0%; } to { offset-distance: 100%; } }
+
+/* arrival ripple on a newly lit node */
+.node-ping {
+  fill: none; stroke: var(--accent); stroke-width: 2; opacity: 0;
+  transform-box: fill-box; transform-origin: center;
+  animation: arch-ping 0.7s ease-out 1;
+}
+@keyframes arch-ping {
+  0% { opacity: 0.65; transform: scale(0.965); }
+  100% { opacity: 0; transform: scale(1.06); }
+}
 
 /* caption bar under the sheet */
 .arch-demo-bar {
