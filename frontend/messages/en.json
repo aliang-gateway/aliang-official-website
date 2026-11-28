@@ -872,7 +872,8 @@
         "tLan": "LAN",
         "tUdp": "UDP",
         "tPiko": "PIKO",
-        "lanNote": "beacon · 56440"
+        "lanNote": "beacon · 56440",
+        "sheetTitle": "Overview · three ends, one cloud"
       },
       "meshDiagram": {
         "lanLabel": "LAN direct · same L2 domain",
@@ -881,7 +882,8 @@
         "lanNote": "beacon discovery · 56440",
         "udpNote": "punch fails → silent fallback",
         "relayNote": "symmetric NAT / direct fails → relay",
-        "sheetNo": "SHEET ARCH-02"
+        "sheetNo": "SHEET ARCH-02",
+        "title": "Mesh · three carriers"
       },
       "legend": [
         "Session/control frames: solid two-way line over one long connection",
@@ -904,7 +906,9 @@
           "chat": "Start a chat",
           "replay": "Replay to phone",
           "mesh": "Cross-device",
-          "file": "File transfer"
+          "file": "File transfer",
+          "forward": "Port forward",
+          "terminal": "Cloud terminal"
         },
         "hint": "The sheet shows the topology by default; pick a tab to walk the link segment by segment",
         "replayBtn": "Replay",
@@ -937,8 +941,23 @@
             "Direct unreachable → silent fallback",
             "Chunked transfer via the Aliang Transfer channel instead",
             "✓ The receiver verifies and lands the file — done"
+          ],
+          "forward": [
+            "Create the mapping from the phone (stored in PostgreSQL)",
+            "PhoneServer signs the ES256 route ticket",
+            "The ticket reaches the agent via a tunnel.configure frame",
+            "The agent connects piko upstream and registers .tcp / .mesh endpoints",
+            "Visitor traffic rides the edge tunnels, routed by ticket",
+            "✓ piko verifies the ticket — traffic lands on the local port"
+          ],
+          "terminal": [
+            "terminal.create from the phone or the web",
+            "Frames reach the computer through the gate and the agent connection",
+            "The agent opens a real PTY in-process (Unix / ConPTY)",
+            "✓ Output replays frame by frame; drops reattach and continue"
           ]
-        }
+        },
+        "chipPre": "Watch on the sheet"
       },
       "heroStats": [
         {
@@ -954,7 +973,32 @@
           "k": "chapters, top to bottom"
         }
       ],
-      "heroStatsAria": "Hero specs: ends / demo links / chapters"
+      "heroStatsAria": "Hero specs: ends / demo links / chapters",
+      "forwardDiagram": {
+        "title": "Port forwarding · two layers",
+        "stVisitor": "Visitor",
+        "stDomain": "Tunnel domain",
+        "stNginx": "nginx TLS",
+        "stFrp": "frp legs",
+        "stIngress": "Cluster ingress",
+        "stGateway": "Gateway route",
+        "stPiko": "piko ticket",
+        "stLocal": "Local port",
+        "fzEdge": "PUBLIC · EDGE",
+        "fzCluster": "CLUSTER",
+        "sheetNo3": "SHEET ARCH-03"
+      },
+      "terminalDiagram": {
+        "title": "Terminal · two entries",
+        "tPhone": "Phone",
+        "tWeb": "Web console",
+        "tPhoneNote": "terminal.create · WS",
+        "tWebNote": "56431 dual gate · same-origin proxy",
+        "pty": "PTY · inside the agent",
+        "ptySub": "creack/pty · ConPTY",
+        "tReplay": "frame replay · reattach on drop",
+        "sheetNo4": "SHEET ARCH-04"
+      }
     }
   },
   "footer": {

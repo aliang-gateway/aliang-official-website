@@ -68,6 +68,41 @@ const GLYPHS: Record<string, React.ReactNode> = {
       <path d="M16.2,8 l-2.9,0.2 M16.2,8 l-0.2,2.9" />
     </>
   ),
+  globe: (
+    <>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M3.5,12 h17" />
+      <ellipse cx="12" cy="12" rx="4" ry="8.5" />
+    </>
+  ),
+  shield: (
+    <>
+      <path d="M12,3 L19,5.5 V11 c0,4.8 -3.4,7.8 -7,9.5 C8.4,18.8 5,15.8 5,11 V5.5 Z" />
+      <path d="M9,11.5 l2.2,2.2 L15.5,9.5" />
+    </>
+  ),
+  split: (
+    <>
+      <path d="M12,21 v-6" />
+      <path d="M12,15 c0,-3.2 4.5,-2.8 4.5,-6" />
+      <path d="M12,15 c0,-3.2 -4.5,-2.8 -4.5,-6" />
+      <path d="M14.8,7.5 l1.7,-2.3 1.2,2.7" />
+      <path d="M9.2,7.5 L7.5,5.2 6.3,7.9" />
+    </>
+  ),
+  key: (
+    <>
+      <circle cx="8" cy="12" r="3.6" />
+      <path d="M11.6,12 h8.5 M17.2,12 v3.4 M19.9,12 v2.4" />
+    </>
+  ),
+  terminal: (
+    <>
+      <rect x="3" y="4.5" width="18" height="15" rx="2" />
+      <path d="M7,9 l3.5,3 L7,15" />
+      <path d="M12.5,15.5 h4.5" />
+    </>
+  ),
   database: (
     <>
       <ellipse cx="12" cy="5.5" rx="7.5" ry="2.8" />
@@ -156,6 +191,7 @@ const DEMO_SEGS: Record<string, Seg> = {
   ps_agent_rev: { x1: 890, y1: 240, x2: 310, y2: 372, tone: "a" },
   phone_ps_rev: { x1: 890, y1: 212, x2: 310, y2: 160, tone: "a" },
   agent_llm: { x1: 310, y1: 400, x2: 890, y2: 374, tone: "t" },
+  agent_piko: { x1: 310, y1: 432, x2: 890, y2: 494, tone: "t" },
   agent_tx: { x1: 310, y1: 454, x2: 890, y2: 624, tone: "a" },
   lan: { x1: 130, y1: 414, x2: 130, y2: 560, tone: "a" },
   udp: { x1: 190, y1: 414, x2: 190, y2: 560, tone: "d" },
@@ -163,7 +199,7 @@ const DEMO_SEGS: Record<string, Seg> = {
   relay_hop: { x1: 0, y1: 0, x2: 0, y2: 0, tone: "t", d: "M250,472 C490,566 650,548 890,500" },
 };
 
-export const SCENARIOS: Record<"chat" | "replay" | "mesh" | "file", StepDef[]> = {
+export const SCENARIOS: Record<"chat" | "replay" | "mesh" | "file" | "forward" | "terminal", StepDef[]> = {
   chat: [
     { nodes: ["phone"], segs: [] , ms: 1400 },
     { nodes: ["phone", "ps"], segs: ["phone_ps"] , ms: 1600 },
@@ -185,6 +221,20 @@ export const SCENARIOS: Record<"chat" | "replay" | "mesh" | "file", StepDef[]> =
     { nodes: ["pc"], segs: [], mark: { x: 190, y: 487, t: "✕", tone: "d" } , ms: 1300 },
     { nodes: ["pc", "piko", "peer"], segs: ["relay_rail", "relay_hop"] , ms: 1700 },
     { nodes: ["pc", "piko", "peer"], segs: ["relay_rail", "relay_hop"], mark: { x: 330, y: 556, t: "✓", tone: "a" } , ms: 2600 },
+  ],
+  forward: [
+    { nodes: ["phone"], segs: [] , ms: 1400 },
+    { nodes: ["phone", "ps"], segs: ["phone_ps"] , ms: 1600 },
+    { nodes: ["ps", "pc"], segs: ["ps_agent"] , ms: 1600 },
+    { nodes: ["pc", "piko"], segs: ["agent_piko"] , ms: 1700 },
+    { nodes: ["ps", "pc"], segs: ["ps_agent_rev"] , ms: 1700 },
+    { nodes: ["pc", "piko"], segs: ["agent_piko"], mark: { x: 845, y: 528, t: "✓", tone: "a" } , ms: 2600 },
+  ],
+  terminal: [
+    { nodes: ["phone"], segs: [] , ms: 1400 },
+    { nodes: ["phone", "ps", "pc"], segs: ["phone_ps", "ps_agent"] , ms: 1700 },
+    { nodes: ["pc"], segs: [] , ms: 1600 },
+    { nodes: ["phone", "ps", "pc"], segs: ["ps_agent_rev", "phone_ps_rev"], mark: { x: 352, y: 190, t: "✓", tone: "a" } , ms: 2600 },
   ],
   file: [
     { nodes: ["pc"], segs: [] , ms: 1400 },
@@ -221,7 +271,8 @@ export function SheetBase({
   const prevDef = demo && step > 0 ? SCENARIOS[scenario][Math.min(step - 1, SCENARIOS[scenario].length - 1)] : null;
   const prevNodes = new Set<NodeId>(prevDef?.nodes ?? []);
   const isNew = (id: NodeId) => litNodes.has(id) && !prevNodes.has(id);
-  const activeSegs = def ? def.segs.map((k) => DEMO_SEGS[k]) : [];
+  // unknown seg keys are skipped instead of crashing the sheet
+  const activeSegs = def ? def.segs.map((k) => DEMO_SEGS[k]).filter(Boolean) : [];
 
   // the transfer node keeps the legacy i18n key "cos" (renamed copy: aliang 传输通道)
   const nodeTitle = (id: NodeId) => L[id === "tx" ? "cos" : id] ?? id;
@@ -399,6 +450,136 @@ export function MeshDiagram({ L }: { L: DiagramLabels }) {
         <path className="az-mark" d="M1172,316 v14 M1165,323 h14" />
         <text className="at-stamp" x={52} y={349}>{L.gridNote}</text>
         <text className="at-stamp" x={1148} y={349} textAnchor="end">{L.sheetNo}</text>
+      </svg>
+    </div>
+  );
+}
+
+/** ARCH-03 — the port-forwarding chain as a station line: visitor to local port. */
+export function ForwardDiagram({ L }: { L: Record<string, string> }) {
+  const stations: { x: number; icon: string; label: string; num: string }[] = [
+    { x: 90, icon: "globe", label: L.stVisitor, num: "01" },
+    { x: 236, icon: "globe", label: L.stDomain, num: "02" },
+    { x: 382, icon: "shield", label: L.stNginx, num: "03" },
+    { x: 527, icon: "relay", label: L.stFrp, num: "04" },
+    { x: 673, icon: "dns", label: L.stIngress, num: "05" },
+    { x: 819, icon: "split", label: L.stGateway, num: "06" },
+    { x: 964, icon: "key", label: L.stPiko, num: "07" },
+    { x: 1110, icon: "computer", label: L.stLocal, num: "08" },
+  ];
+  const Y = 168;
+  const segTones: ("e" | "f" | "c" | "r")[] = ["e", "f", "f", "f", "c", "c", "r"];
+  const segClass = { e: "ae ae-data", f: "ae ae-tunnel", c: "ae ae-session", r: "ae ae-tunnel ae-dotted" };
+  return (
+    <div className="arch-fig-scroll">
+      <svg className="arch-fig" viewBox="0 0 1200 300" role="img" aria-label={`ARCH-03 · ${L.stVisitor} → ${L.stLocal}`}>
+        <defs>
+          <marker id="m3-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" className="mk-accent" />
+          </marker>
+          <marker id="m3-tunnel" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" className="mk-tunnel" />
+          </marker>
+        </defs>
+
+        {/* zone hint */}
+        <line className="az-sep" x1={600} y1={54} x2={600} y2={252} />
+        <text className="at-zone" x={330} y={72} textAnchor="middle">{L.fzEdge}</text>
+        <text className="at-zone" x={880} y={72} textAnchor="middle">{L.fzCluster}</text>
+
+        {/* through-line + packet, under the stations */}
+        <line className="ae ae-data" x1={90} y1={Y} x2={1110} y2={Y} opacity={0.25} />
+        <line className="pkt pkt-a" x1={90} y1={Y} x2={1110} y2={Y} />
+
+        {segTones.map((tone, i) => {
+          const x1 = stations[i].x + 28;
+          const x2 = stations[i + 1].x - 28;
+          const cls = segClass[tone];
+          return (
+            <line key={i} className={cls} x1={x1} y1={Y} x2={x2} y2={Y} markerEnd={tone === "r" ? "url(#m3-tunnel)" : tone === "c" ? "url(#m3-accent)" : undefined} />
+          );
+        })}
+
+        {stations.map((s) => (
+          <g key={s.num} className="an-n">
+            <title>{s.label}</title>
+            <circle className="an-box an-box-cld" cx={s.x} cy={Y} r={26} />
+            <text className="at-num" x={s.x - 12} y={Y - 30}>{s.num}</text>
+            <Glyph name={s.icon} cx={s.x} cy={Y} size={26} />
+            <text className="at-node-t" x={s.x} y={Y + 52} textAnchor="middle">{s.label}</text>
+          </g>
+        ))}
+
+        {/* ticket annotation above the verify station */}
+        <text className="tag-mini tm-t" x={964} y={118} textAnchor="middle">ES256</text>
+
+        {/* sheet stamps */}
+        <path className="az-mark" d="M28,266 v14 M21,273 h14" />
+        <path className="az-mark" d="M1172,266 v14 M1165,273 h14" />
+        <text className="at-stamp" x={52} y={293}>{L.gridNote}</text>
+        <text className="at-stamp" x={1148} y={293} textAnchor="end">{L.sheetNo3}</text>
+      </svg>
+    </div>
+  );
+}
+
+/** ARCH-04 — terminal: two entries (phone / web) into one in-agent PTY. */
+export function TerminalDiagram({ L }: { L: Record<string, string> }) {
+  return (
+    <div className="arch-fig-scroll">
+      <svg className="arch-fig" viewBox="0 0 1200 300" role="img" aria-label={`ARCH-04 · ${L.pty}`}>
+        <defs>
+          <marker id="m4-accent" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" className="mk-accent" />
+          </marker>
+          <marker id="m4-data" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" className="mk-data" />
+          </marker>
+        </defs>
+
+        <g className="an-n">
+          <title>{L.tPhone}</title>
+          <rect className="an-box" x={60} y={44} width={240} height={84} rx={12} />
+          <text className="at-num" x={72} y={64}>01</text>
+          <Glyph name="smartphone" cx={180} cy={80} />
+          <text className="at-node-t" x={180} y={114} textAnchor="middle">{L.tPhone}</text>
+        </g>
+        <g className="an-n">
+          <title>{L.tWeb}</title>
+          <rect className="an-box" x={60} y={172} width={240} height={84} rx={12} />
+          <text className="at-num" x={72} y={192}>02</text>
+          <Glyph name="devices" cx={180} cy={208} />
+          <text className="at-node-t" x={180} y={242} textAnchor="middle">{L.tWeb}</text>
+        </g>
+
+        {/* the two entries converge on one PTY */}
+        <line className="ae ae-session" x1={300} y1={86} x2={700} y2={122} markerEnd="url(#m4-accent)" />
+        <line className="ae ae-data" x1={300} y1={214} x2={700} y2={178} markerEnd="url(#m4-data)" />
+        <text className="at-note at-bg" x={430} y={88} textAnchor="middle">{L.tPhoneNote}</text>
+        <text className="at-note at-bg" x={430} y={216} textAnchor="middle">{L.tWebNote}</text>
+
+        <g className="an-n an-cloud">
+          <title>{L.pty}</title>
+          <rect className="an-box an-box-cld" x={700} y={96} width={380} height={110} rx={12} />
+          <text className="at-num" x={714} y={118}>03</text>
+          <Glyph name="terminal" cx={808} cy={140} size={34} />
+          <text className="at-title" x={940} y={138} textAnchor="middle">{L.pty}</text>
+          <text className="at-sub" x={940} y={158} textAnchor="middle">{L.ptySub}</text>
+        </g>
+
+        {/* replay back to phone */}
+        <path className="ae ae-dotted ae-session" d="M700,206 C520,276 420,262 310,150" markerEnd="url(#m4-accent)" fill="none" />
+        <text className="at-note" x={520} y={272} textAnchor="middle">{L.tReplay}</text>
+
+        {/* packets */}
+        <line className="pkt pkt-a" x1={300} y1={86} x2={700} y2={122} />
+        <line className="pkt pkt-d pkt-late" x1={300} y1={214} x2={700} y2={178} />
+
+        {/* sheet stamps */}
+        <path className="az-mark" d="M28,266 v14 M21,273 h14" />
+        <path className="az-mark" d="M1172,266 v14 M1165,273 h14" />
+        <text className="at-stamp" x={52} y={293}>{L.gridNote}</text>
+        <text className="at-stamp" x={1148} y={293} textAnchor="end">{L.sheetNo4}</text>
       </svg>
     </div>
   );

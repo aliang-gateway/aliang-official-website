@@ -2125,3 +2125,28 @@ section {
   transition: all 0.15s ease;
 }
 .arch-demo-replay:hover { border-color: var(--accent); background: var(--accent-wash); }
+
+/* blueprint title block (sheet name + number, like a real drawing set) */
+.arch-plate-head {
+  position: relative; z-index: 1;
+  display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
+  padding: 2px 6px 12px; margin-bottom: 6px;
+  border-bottom: 1px dashed var(--line);
+}
+.arch-plate-name { font: 800 13px/1.2 var(--sans); letter-spacing: 0.06em; color: var(--ink-soft); }
+.arch-plate-no { font: 800 10px/1 var(--mono); letter-spacing: 0.22em; color: #a4770f; }
+
+/* chapter → overview demo jump chip */
+.arch-demo-link-row { margin-top: 22px; }
+.arch-demo-link {
+  display: inline-flex; align-items: center; gap: 9px;
+  font: 700 12.5px/1 var(--mono); letter-spacing: 0.1em; color: var(--accent-ink);
+  border: 1px solid var(--line); border-radius: 999px; padding: 10px 16px;
+  background: var(--paper-warm); cursor: pointer;
+  transition: all 0.15s ease;
+}
+.arch-demo-link:hover { border-color: var(--accent); background: var(--accent-wash); transform: translateY(-1px); }
+.arch-chip-tri {
+  width: 0; height: 0; border-style: solid;
+  border-width: 4.5px 0 4.5px 7px; border-color: transparent transparent transparent var(--accent);
+}

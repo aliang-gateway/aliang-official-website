@@ -872,7 +872,8 @@
         "tLan": "LAN",
         "tUdp": "UDP",
         "tPiko": "PIKO",
-        "lanNote": "beacon · 56440"
+        "lanNote": "beacon · 56440",
+        "sheetTitle": "总架构 · 三端一云"
       },
       "meshDiagram": {
         "lanLabel": "LAN 直连 · 同二层广播域",
@@ -881,7 +882,8 @@
         "lanNote": "beacon 广播发现 · 56440",
         "udpNote": "打洞失败 → 静默回落",
         "relayNote": "对称型 NAT / 直连失败 → 中继",
-        "sheetNo": "图号 ARCH-02"
+        "sheetNo": "图号 ARCH-02",
+        "title": "组网 · 三种承载"
       },
       "legend": [
         "会话/控制帧:双向实线,同一条长连上往返",
@@ -904,7 +906,9 @@
           "chat": "发起对话",
           "replay": "回放到手机",
           "mesh": "跨设备访问",
-          "file": "文件传输"
+          "file": "文件传输",
+          "forward": "端口转发",
+          "terminal": "云端终端"
         },
         "hint": "默认展示拓扑;点上方标签,看链路逐段走通",
         "replayBtn": "重播",
@@ -937,8 +941,23 @@
             "直连不可达 → 静默回落",
             "改走 aliang 文件传输通道分块直传",
             "✓ 接收方校验落盘,传输完成"
+          ],
+          "forward": [
+            "手机上创建端口映射(写入 PostgreSQL)",
+            "PhoneServer 签发 ES256 route ticket",
+            "票据经 tunnel.configure 帧下发 agent",
+            "agent 连 piko upstream,注册 .tcp / .mesh 端点",
+            "访客流量经边缘隧道反灌,按票路由",
+            "✓ piko 验票通过,流量抵达本地端口"
+          ],
+          "terminal": [
+            "手机或网页发起 terminal.create",
+            "帧经公网门与 agent 长连抵达电脑",
+            "agent 进程内开启真 PTY(Unix / ConPTY)",
+            "✓ 输出逐帧原路回放,断线 attach 续屏"
           ]
-        }
+        },
+        "chipPre": "总图动态演示"
       },
       "heroStats": [
         {
@@ -954,7 +973,32 @@
           "k": "逐节走读"
         }
       ],
-      "heroStatsAria": "首屏规格:端网云 / 演示链路数 / 章节数"
+      "heroStatsAria": "首屏规格:端网云 / 演示链路数 / 章节数",
+      "forwardDiagram": {
+        "title": "端口转发 · 两层链路",
+        "stVisitor": "访客",
+        "stDomain": "隧道域名",
+        "stNginx": "nginx TLS",
+        "stFrp": "frp 隧道腿",
+        "stIngress": "集群 ingress",
+        "stGateway": "网关路由",
+        "stPiko": "piko 验票",
+        "stLocal": "本地端口",
+        "fzEdge": "公网 · EDGE",
+        "fzCluster": "集群 · CLUSTER",
+        "sheetNo3": "图号 ARCH-03"
+      },
+      "terminalDiagram": {
+        "title": "终端 · 两条入口",
+        "tPhone": "手机",
+        "tWeb": "网页控制台",
+        "tPhoneNote": "terminal.create · WS",
+        "tWebNote": "56431 双闸 · 同源透传",
+        "pty": "PTY · agent 进程内",
+        "ptySub": "creack/pty · ConPTY",
+        "tReplay": "逐帧回放 · 断线续屏",
+        "sheetNo4": "图号 ARCH-04"
+      }
     }
   },
   "footer": {
