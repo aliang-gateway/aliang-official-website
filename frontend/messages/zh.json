@@ -569,7 +569,7 @@
           "客户端是一枚 Go 单体二进制,以三进程形态常驻电脑:root core(56431,本地仪表盘+数据面)、companion/tray(托盘)、user agent runtime(56433,真正扫盘、注册、连云)。装好后,这台电脑就在你的账号目录里成为一台「设备」。",
           "手机 App 连接云端会话中枢 PhoneServer(跑在自建 k8s 集群里),把手机变成跨设备控制台;网页控制台与手机是同一会话域的两个入口。",
           "所有出站长连(agent→PhoneServer、agent→piko)都由设备端发起:电脑不需要公网 IP,也不开监听端口;公网访问则靠 frp 隧道腿反灌集群 ingress。",
-          "云端核心是自建 k8s 集群:PhoneServer、隧道栈(tunnel-gateway + piko)、PostgreSQL 等;静态资产与传输对象落在腾讯云 COS,sub2api 聚合多家 LLM 上游。",
+          "云端核心是自建 k8s 集群:PhoneServer、隧道栈(tunnel-gateway + piko)、PostgreSQL 等;静态资产与传输对象由 aliang 文件传输通道承载,sub2api 聚合多家 LLM 上游。",
           "四个通用动作复用同一骨架——控制(ai_run)、消息、端口转发(tunnel.configure)、终端(terminal.*):都是「云端编排帧、设备本地执行、结果原路回放」。"
         ],
         "flowTitle": "骨架:任何一次远程操作都是这四拍",
@@ -772,12 +772,12 @@
       },
       "transfer": {
         "title": "文件传输与 aliang-peer",
-        "lead": "COS 保底、LAN 加速、punch 叠加:互拉文件的三级路径,以及把一切暴露给 AI 的 MCP 工具面。",
+        "lead": "通道保底、LAN 加速、punch 叠加:互拉文件的三级路径,以及把一切暴露给 AI 的 MCP 工具面。",
         "points": [
-          "文件传输解决「同账号设备互拉文件」,COS 是真值源;发起方用 peer_fetch_file 指定源设备与远端路径,服务端建 transfer 进入发起机的传输收件箱,完成经进度回传。",
-          "上传腿恒走 COS 分块直传(域名钉死 *.myqcloud.com),支持 Range 断点续传与 sha256 校验——这是保底路径,始终可用。",
+          "文件传输解决「同账号设备互拉文件」,aliang 文件传输通道是真值源;发起方用 peer_fetch_file 指定源设备与远端路径,服务端建 transfer 进入发起机的传输收件箱,完成经进度回传。",
+          "上传腿恒走 aliang 文件传输通道分块直传,支持 Range 断点续传与 sha256 校验——这是保底路径,始终可用。",
           "接收腿做加速:按「同出口 IP + 子网重叠」判疑似同局域网,协商成功才下发直连候选;接收端先试 LAN 直连,凭据是服务端签发的一次性短时 token 与短证书,并做指纹钉扎。",
-          "LAN/握手/中途/sha 任一失败静默回落 COS,回带 via=lan|cos 与失败阶段审计;后续批次叠加 punch 载体,按 LAN → punch → COS 依次尝试,public_listen 支持公网映射直连。",
+          "LAN/握手/中途/sha 任一失败静默回落 aliang 文件传输通道,回带路径标记与失败阶段审计;后续批次叠加 punch 载体,按 LAN → punch → 通道依次尝试,public_listen 支持公网映射直连。",
           "权限校验链为「同账号 → 设备开关 → 能力位」;peer_exec 与 peer_fetch_file 都受设备开关门控,校验不过一律拒绝。",
           "aliang-peer 是平台托管的 MCP 工具面:注册进本机 agent 后,AI 即可调用 device_list / peer_exec / peer_fetch_file / device_note / listener_* / 组网诊断 / ai_run_* 等跨设备工具;另一层 aliangboard MCP 提供 K8s 集群运维与 SSH 服务器台账。"
         ],
@@ -792,8 +792,8 @@
             "detail": "服务端按「同账号 → 开关 → 能力位」校验后创建 transfer"
           },
           {
-            "label": "COS 上传腿",
-            "detail": "发送方分块直传 COS,Range 续传 + sha256 校验(保底路径)"
+            "label": "通道上传腿",
+            "detail": "发送方分块直传 aliang 文件传输通道,Range 续传 + sha256 校验(保底路径)"
           },
           {
             "label": "接收腿加速",
@@ -801,7 +801,7 @@
           },
           {
             "label": "静默回落",
-            "detail": "直连/打洞任一失败回落 COS,回带 via 与失败阶段审计"
+            "detail": "直连/打洞任一失败回落通道,回带路径标记与失败阶段审计"
           },
           {
             "label": "完成回传",
@@ -856,7 +856,7 @@
         "llmSub": "模型通道 · sub2api",
         "piko": "piko 中继",
         "pikoSub": "隧道 · 兜底载体",
-        "cos": "对象存储 COS",
+        "cos": "aliang 传输通道",
         "cosSub": "静态资产 · 传输对象",
         "ePhone": "REST + WS · 公网门",
         "eAgent": "agent 反向拨入 /ws/agent · 长连",
@@ -896,8 +896,50 @@
         "落库 → 路由 → 回放,一帧的往返",
         "签名票据 + 隧道两层",
         "真 PTY 在电脑里,网页只是视图",
-        "COS 保底,LAN 加速"
-      ]
+        "aliang 通道保底,LAN 加速"
+      ],
+      "demo": {
+        "tabs": {
+          "topo": "拓扑图",
+          "chat": "发起对话",
+          "replay": "回放到手机",
+          "mesh": "跨设备访问",
+          "file": "文件传输"
+        },
+        "hint": "默认展示拓扑;点上方标签,看链路逐段走通",
+        "replayBtn": "重播",
+        "steps": {
+          "chat": [
+            "用户在手机上发起对话",
+            "请求经公网门(REST+WS)抵达会话中枢",
+            "会话中枢沿早已建立的 agent 长连下发",
+            "模型调用经平台通道出站推理",
+            "流式输出沿原路逐帧回放"
+          ],
+          "replay": [
+            "agent 在电脑本地执行完成",
+            "输出帧送回云端会话中枢",
+            "会话中枢把帧回放给手机",
+            "按帧回放并落库,历史可回看"
+          ],
+          "mesh": [
+            "从一台电脑发起跨设备访问",
+            "① 优先探测 LAN 直连(同广播域 beacon)",
+            "同广播域不可达 → 静默放弃",
+            "② 同五元组 UDP 打洞",
+            "NAT 不允许 → 静默放弃",
+            "③ 直连失败 → piko 中继兜底",
+            "✓ 信号抵达另一台电脑"
+          ],
+          "file": [
+            "发起文件互拉(peer_fetch_file)",
+            "先探测 LAN 直连是否可能",
+            "直连不可达 → 静默回落",
+            "改走 aliang 文件传输通道分块直传",
+            "✓ 接收方校验落盘,传输完成"
+          ]
+        }
+      }
     }
   },
   "footer": {

@@ -1,0 +1,119 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { SCENARIOS, SheetBase, scenarioSteps, type DiagramLabels, type ScenarioId } from "./diagrams";
+
+export type DemoLabels = {
+  tabs: { topo: string; chat: string; replay: string; mesh: string; file: string };
+  hint: string;
+  replayBtn: string;
+  steps: Record<"chat" | "replay" | "mesh" | "file", string[]>;
+};
+
+const DEMO_TABS: { id: ScenarioId; key: keyof DemoLabels["tabs"] }[] = [
+  { id: "topo", key: "topo" },
+  { id: "chat", key: "chat" },
+  { id: "replay", key: "replay" },
+  { id: "mesh", key: "mesh" },
+  { id: "file", key: "file" },
+];
+
+const STEP_MS = 1600;
+
+/**
+ * Tabbed topology walkthrough: the default tab is the static blueprint;
+ * the other tabs replay a scenario step by step on the same sheet —
+ * wires light up segment by segment, nodes glow as the signal arrives.
+ */
+export function TopologyExplorer({ L, demo }: { L: DiagramLabels; demo: DemoLabels }) {
+  const [scenario, setScenario] = useState<ScenarioId>("topo");
+  const [step, setStep] = useState(0);
+  const [runId, setRunId] = useState(0);
+  const timer = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  const total = scenario === "topo" ? 0 : scenarioSteps(scenario);
+
+  const stopTimer = () => {
+    if (timer.current) clearInterval(timer.current);
+    timer.current = null;
+  };
+
+  const select = (id: ScenarioId) => {
+    stopTimer();
+    setScenario(id);
+    setStep(0);
+    setRunId((r) => r + 1);
+  };
+
+  const replay = () => {
+    stopTimer();
+    setStep(0);
+    setRunId((r) => r + 1);
+  };
+
+  useEffect(() => {
+    if (scenario === "topo") return;
+    const iv = setInterval(() => {
+      setStep((s) => {
+        if (s >= total - 1) {
+          clearInterval(iv);
+          return s;
+        }
+        return s + 1;
+      });
+    }, STEP_MS);
+    timer.current = iv;
+    return () => clearInterval(iv);
+  }, [scenario, runId, total]);
+
+  const captions = scenario === "topo" ? [] : demo.steps[scenario];
+  const caption = scenario === "topo" ? demo.hint : captions[Math.min(step, captions.length - 1)];
+  const done = scenario !== "topo" && step >= total - 1;
+
+  return (
+    <div className="arch-explorer">
+      <div className="arch-tabs" role="tablist" aria-label={demo.hint}>
+        {DEMO_TABS.map(({ id, key }) => (
+          <button
+            key={id}
+            role="tab"
+            aria-selected={scenario === id}
+            className="arch-tab"
+            onClick={() => select(id)}
+          >
+            {demo.tabs[key]}
+          </button>
+        ))}
+      </div>
+
+      <figure className="arch-plate arch-plate-demo">
+        <SheetBase L={L} scenario={scenario} step={step} />
+      </figure>
+
+      <div className="arch-demo-bar" aria-live="polite">
+        <span className={`arch-demo-cap${done ? " is-done" : ""}`}>{caption}</span>
+        {scenario !== "topo" && (
+          <span className="arch-demo-dots">
+            {Array.from({ length: total }, (_, i) => (
+              <button
+                key={i}
+                className={i === step ? "on" : i < step ? "seen" : undefined}
+                aria-label={`${i + 1} / ${total}`}
+                onClick={() => {
+                  stopTimer();
+                  setStep(i);
+                }}
+              />
+            ))}
+            <button className="arch-demo-replay" onClick={replay}>
+              ↺ {demo.replayBtn}
+            </button>
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// keep the scenarios import used for typing clarity in dev builds
+void SCENARIOS;

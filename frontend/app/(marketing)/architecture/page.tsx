@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
-import { MeshDiagram, OverviewDiagram, type DiagramLabels } from "./diagrams";
+import { MeshDiagram, type DiagramLabels } from "./diagrams";
+import { TopologyExplorer, type DemoLabels } from "./TopologyExplorer";
 
 type Step = { label: string; detail: string };
 type SectionCopy = {
@@ -61,6 +62,7 @@ export default async function ArchitecturePage() {
 
   const diagramLabels = t.raw("diagramLabels") as DiagramLabels;
   const meshLabels = t.raw("meshDiagram") as DiagramLabels;
+  const demoLabels = t.raw("demo") as DemoLabels;
   const legend = t.raw("legend") as string[];
   const dockNotes = t.raw("dockNotes") as string[];
   const peerItems = t.raw("toolsPeerItems") as string[];
@@ -131,9 +133,9 @@ export default async function ArchitecturePage() {
 
               {diagram === "overview" && (
                 <>
-                  <figure className="arch-plate" data-reveal data-reveal-delay="1">
-                    <OverviewDiagram L={diagramLabels} />
-                  </figure>
+                  <div data-reveal data-reveal-delay="1">
+                    <TopologyExplorer L={diagramLabels} demo={demoLabels} />
+                  </div>
                   <div className="arch-legend" data-reveal data-reveal-delay="2">
                     <span className="arch-legend-title">{t("legendTitle")}</span>
                     <ul>

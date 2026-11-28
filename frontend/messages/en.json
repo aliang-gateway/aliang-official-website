@@ -569,7 +569,7 @@
           "The client is a single Go binary that runs three resident processes: root core (56431, local dashboard + data plane), companion/tray, and the user agent runtime (56433, which scans, registers and dials the cloud). Once installed, the computer becomes a device in your account directory.",
           "The phone app connects to the cloud session hub PhoneServer (running on our self-hosted k8s cluster) and turns the phone into a cross-device console; the web console and the phone are two entries into the same session domain.",
           "Every outbound long-lived connection (agent→PhoneServer, agent→piko) is initiated by the device: computers need no public IP and open no listening ports; public access rides frp tunnel legs back into the cluster ingress.",
-          "The cloud core is a self-hosted k8s cluster: PhoneServer, the tunnel stack (tunnel-gateway + piko), PostgreSQL; static assets and transfer objects live in Tencent COS, with sub2api aggregating LLM upstreams.",
+          "The cloud core is a self-hosted k8s cluster: PhoneServer, the tunnel stack (tunnel-gateway + piko), PostgreSQL; static assets and transfer objects ride the Aliang Transfer channel, with sub2api aggregating LLM upstreams.",
           "Four generic actions share one skeleton — control (ai_run), messages, port forwarding (tunnel.configure), terminal (terminal.*): the cloud orchestrates frames, the device executes locally, results replay along the same path."
         ],
         "flowTitle": "The skeleton: every remote operation is these four beats",
@@ -772,12 +772,12 @@
       },
       "transfer": {
         "title": "File transfer & aliang-peer",
-        "lead": "COS as the floor, LAN as the accelerator, punch layered on: the three-tier path for device-to-device pulls, plus the MCP tool surface that exposes it all to AI.",
+        "lead": "Channel floor, LAN accelerator, punch layered on: the three-tier path for device-to-device pulls, plus the MCP tool surface that exposes it all to AI.",
         "points": [
-          "File transfer moves files between devices of the same account, with COS as the source of truth: peer_fetch_file names the source device and remote path, the server opens a transfer into the requester's inbox, and completion arrives via progress.",
-          "The upload leg always chunks straight to COS (domain pinned to *.myqcloud.com) with Range resume and sha256 verification — the guaranteed path that always works.",
+          "File transfer moves files between devices of the same account, with the Aliang Transfer channel as the source of truth: peer_fetch_file names the source device and remote path, the server opens a transfer into the requester's inbox, and completion arrives via progress.",
+          "The upload leg always chunks straight through the Aliang Transfer channel with Range resume and sha256 verification — the guaranteed path that always works.",
           "The receive leg accelerates: suspected same-LAN (same egress IP + subnet overlap) triggers negotiation; only on success does the server hand out direct candidates — the receiver tries LAN first with a one-time short-lived token, a short-lived certificate and fingerprint pinning.",
-          "Any LAN/handshake/mid-transfer/sha failure silently falls back to COS and reports via=lan|cos plus the failure stage; later builds layer the punch carrier, trying LAN → punch → COS in order, with public_listen for publicly mapped peers.",
+          "Any LAN/handshake/mid-transfer/sha failure silently falls back to the Aliang Transfer channel and reports a path marker plus the failure stage; later builds layer the punch carrier, trying LAN → punch → channel in order, with public_listen for publicly mapped peers.",
           "The permission chain is same-account → device switch → capability bit; peer_exec and peer_fetch_file are both gated by the device switch and refuse otherwise.",
           "aliang-peer is the platform-hosted MCP tool surface: registered into the local agent, AI can call device_list / peer_exec / peer_fetch_file / device_note / listener_* / mesh diagnostics / ai_run_* directly; the second surface, aliangboard MCP, covers k8s ops and an SSH server ledger."
         ],
@@ -792,8 +792,8 @@
             "detail": "The server checks same-account → switch → capability, then opens the transfer"
           },
           {
-            "label": "COS upload leg",
-            "detail": "The sender chunks straight to COS with Range resume + sha256 (the guaranteed path)"
+            "label": "Channel upload leg",
+            "detail": "The sender chunks straight through the Aliang Transfer channel with Range resume + sha256 (the guaranteed path)"
           },
           {
             "label": "Receive-leg boost",
@@ -801,7 +801,7 @@
           },
           {
             "label": "Silent fallback",
-            "detail": "Any direct/punch failure falls back to COS with via and failure-stage audit"
+            "detail": "Any direct/punch failure falls back to the channel with a path marker and failure-stage audit"
           },
           {
             "label": "Completion",
@@ -856,7 +856,7 @@
         "llmSub": "Model channel · sub2api",
         "piko": "piko relay",
         "pikoSub": "Tunnel · fallback carrier",
-        "cos": "COS storage",
+        "cos": "Aliang Transfer",
         "cosSub": "Assets · transfer objects",
         "ePhone": "REST + WS · public gates",
         "eAgent": "agent dials /ws/agent · long connection",
@@ -896,8 +896,50 @@
         "Persist → route → replay, one frame's trip",
         "Signed tickets + two tunnel layers",
         "Real PTY lives in the computer; web is a view",
-        "COS floor, LAN accelerator"
-      ]
+        "Aliang channel floor, LAN accelerator"
+      ],
+      "demo": {
+        "tabs": {
+          "topo": "Topology",
+          "chat": "Start a chat",
+          "replay": "Replay to phone",
+          "mesh": "Cross-device",
+          "file": "File transfer"
+        },
+        "hint": "The sheet shows the topology by default; pick a tab to walk the link segment by segment",
+        "replayBtn": "Replay",
+        "steps": {
+          "chat": [
+            "The user starts a chat on the phone",
+            "The request reaches the session hub through the public gate (REST+WS)",
+            "The hub dispatches down the long-established agent connection",
+            "Model calls egress through the platform channel",
+            "Streaming output replays frame by frame along the same path"
+          ],
+          "replay": [
+            "The agent finishes executing locally",
+            "Output frames return to the cloud session hub",
+            "The hub replays the frames to the phone",
+            "Frames persist as history, pageable anytime"
+          ],
+          "mesh": [
+            "Cross-device access starts from one computer",
+            "① Probe LAN direct first (same-broadcast-domain beacon)",
+            "Same broadcast domain unreachable → silent abort",
+            "② Same-5-tuple UDP hole punch",
+            "NAT refuses → silent abort",
+            "③ Direct fails → piko relay as the fallback",
+            "✓ The signal reaches the other computer"
+          ],
+          "file": [
+            "Pull a file (peer_fetch_file)",
+            "First probe whether LAN direct is possible",
+            "Direct unreachable → silent fallback",
+            "Chunked transfer via the Aliang Transfer channel instead",
+            "✓ The receiver verifies and lands the file — done"
+          ]
+        }
+      }
     }
   },
   "footer": {

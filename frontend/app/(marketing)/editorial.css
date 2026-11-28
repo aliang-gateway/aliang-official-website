@@ -1992,5 +1992,65 @@ section {
 }
 @media (prefers-reduced-motion: reduce) {
   .arch-fig-scroll { scroll-behavior: auto; }
-  .pkt, .arch-steps::after { animation: none; }
+  .pkt, .arch-steps::after, .demo-wire { animation: none; }
 }
+
+/* ---- topology explorer: tabs + stepwise demo ---- */
+.arch-explorer { margin: 26px 0 16px; }
+.arch-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.arch-tab {
+  font: 800 12px/1 var(--mono); letter-spacing: 0.14em; color: var(--ink-soft);
+  border: 1px solid var(--line); border-radius: 999px; padding: 10px 16px;
+  background: var(--paper-warm); cursor: pointer;
+  transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease, transform 0.15s ease;
+}
+.arch-tab:hover { border-color: var(--accent); color: var(--accent-ink); transform: translateY(-1px); }
+.arch-tab[aria-selected="true"] {
+  background: var(--accent); border-color: var(--accent); color: var(--bone);
+}
+.arch-plate-demo { margin-top: 0; }
+
+/* demo state: focus the scenario, dim the rest of the sheet */
+.sheet-focus .base-wires { opacity: 0.15; }
+.sheet-focus .pkt-layer { opacity: 0; }
+.sheet-focus .tag-a, .sheet-focus .tag-t, .sheet-focus .tag-d, .sheet-focus .tag-mini { opacity: 0.15; }
+.sheet-focus .an-n { opacity: 0.25; transition: opacity 0.35s ease; }
+.an-n { transition: opacity 0.35s ease; }
+.an-n-lit { opacity: 1 !important; }
+.an-n-lit .an-box { stroke: var(--accent); stroke-width: 2; filter: drop-shadow(0 0 7px rgba(20, 122, 79, 0.35)); }
+.an-n-lit .an-glyph { stroke: var(--accent-ink); }
+
+/* active wires of the current demo step */
+.demo-wire {
+  stroke-width: 3; fill: none; stroke-linecap: round;
+  stroke-dasharray: 10 12; animation: arch-demo 0.8s linear infinite;
+}
+.dw-a { stroke: var(--accent); }
+.dw-t { stroke: #a4770f; }
+.dw-d { stroke: var(--ink-muted); }
+@keyframes arch-demo { to { stroke-dashoffset: -22; } }
+
+/* caption bar under the sheet */
+.arch-demo-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  margin-top: 14px; padding: 12px 16px;
+  border: 1px solid var(--line); border-radius: 12px; background: var(--paper-warm);
+  min-height: 48px;
+}
+.arch-demo-cap { font: 700 14px/1.5 var(--sans); color: var(--ink); }
+.arch-demo-cap.is-done { color: var(--accent-ink); }
+.arch-demo-dots { display: flex; align-items: center; gap: 7px; flex: 0 0 auto; }
+.arch-demo-dots button {
+  width: 9px; height: 9px; border-radius: 999px; border: 1.5px solid var(--ink-muted);
+  background: transparent; padding: 0; cursor: pointer; transition: all 0.15s ease;
+}
+.arch-demo-dots button.seen { background: var(--accent-soft); border-color: var(--accent-soft); }
+.arch-demo-dots button.on { background: var(--accent); border-color: var(--accent); transform: scale(1.25); }
+.arch-demo-replay {
+  margin-left: 8px; font: 800 11px/1 var(--mono); letter-spacing: 0.12em;
+  color: var(--accent-ink); border: 1px solid var(--line); border-radius: 999px;
+  padding: 7px 12px; background: var(--bone); cursor: pointer;
+  white-space: nowrap; flex: 0 0 auto;
+  transition: all 0.15s ease;
+}
+.arch-demo-replay:hover { border-color: var(--accent); background: var(--accent-wash); }

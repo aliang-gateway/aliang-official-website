@@ -1,13 +1,27 @@
 /**
  * Inline-SVG architecture blueprints for /architecture.
- * Server components — pure markup, no hooks. Nodes are icon-first using
- * hand-drawn stroke glyphs (zero remote deps — no icon webfont), edges carry
- * short protocol badges instead of sentences. Node titles come via props.
+ * SheetBase is the shared, pure sheet: scenario="topo" renders the static
+ * blueprint (always-on packets); a demo scenario + step lights specific
+ * nodes/wires for the tabbed walkthroughs (see TopologyExplorer).
+ * Nodes are icon-first using hand-drawn stroke glyphs (zero remote deps).
  */
 
 export type DiagramLabels = Record<string, string>;
 
 const NODE_H = 84;
+
+export const NODE_POS = {
+  phone: { x: 70, y: 120 },
+  pc: { x: 70, y: 330 },
+  peer: { x: 70, y: 560 },
+  ps: { x: 890, y: 180 },
+  llm: { x: 890, y: 330 },
+  piko: { x: 890, y: 460 },
+  tx: { x: 890, y: 590 },
+} as const;
+
+export type NodeId = keyof typeof NODE_POS;
+const NODE_W = 240;
 
 /** Hand-drawn 24×24 stroke glyphs — blueprint style, no webfont needed. */
 const GLYPHS: Record<string, React.ReactNode> = {
@@ -62,6 +76,16 @@ const GLYPHS: Record<string, React.ReactNode> = {
   ),
 };
 
+const NODE_ICONS: Record<NodeId, string> = {
+  phone: "smartphone",
+  pc: "computer",
+  peer: "devices",
+  ps: "dns",
+  llm: "ai",
+  piko: "relay",
+  tx: "database",
+};
+
 function Glyph({ name, cx, cy, size = 30 }: { name: string; cx: number; cy: number; size?: number }) {
   const s = size / 24;
   return (
@@ -72,26 +96,31 @@ function Glyph({ name, cx, cy, size = 30 }: { name: string; cx: number; cy: numb
 }
 
 type NodeProps = {
-  x: number;
-  y: number;
-  w: number;
+  id: NodeId;
   num: string;
-  icon: keyof typeof GLYPHS;
   title: string;
+  lit?: boolean;
   cloud?: boolean;
 };
 
-function Node({ x, y, w, num, icon, title, cloud }: NodeProps) {
-  const cx = x + w / 2;
+function Node({ id, num, title, lit, cloud }: NodeProps) {
+  const { x, y } = NODE_POS[id];
   return (
-    <g className={cloud ? "an-cloud" : undefined}>
+    <g className={`an-n${lit ? " an-n-lit" : ""}`}>
       <title>{title}</title>
-      <rect className={cloud ? "an-box an-box-cld" : "an-box"} x={x} y={y} width={w} height={NODE_H} rx={12} />
+      <rect
+        className={cloud ? "an-box an-box-cld" : "an-box"}
+        x={x}
+        y={y}
+        width={NODE_W}
+        height={NODE_H}
+        rx={12}
+      />
       <text className="at-num" x={x + 12} y={y + 20}>
         {num}
       </text>
-      <Glyph name={icon} cx={cx} cy={y + 36} />
-      <text className="at-node-t" x={cx} y={y + 70} textAnchor="middle">
+      <Glyph name={NODE_ICONS[id]} cx={x + NODE_W / 2} cy={y + 36} />
+      <text className="at-node-t" x={x + NODE_W / 2} y={y + 70} textAnchor="middle">
         {title}
       </text>
     </g>
@@ -111,12 +140,85 @@ function Tag({ x, y, t, tone }: { x: number; y: number; t: string; tone: "a" | "
   );
 }
 
-/** ARCH-01 — the full sheet: devices ↔ network ↔ cloud, icon-first. */
-export function OverviewDiagram({ L }: { L: DiagramLabels }) {
+/* ---------------- demo walkthroughs ---------------- */
+
+type Tone = "a" | "t" | "d";
+type Seg = { x1: number; y1: number; x2: number; y2: number; tone: Tone; d?: string };
+
+const DEMO_SEGS: Record<string, Seg> = {
+  phone_ps: { x1: 310, y1: 160, x2: 890, y2: 212, tone: "a" },
+  ps_agent: { x1: 310, y1: 372, x2: 890, y2: 240, tone: "a" },
+  agent_llm: { x1: 310, y1: 400, x2: 890, y2: 374, tone: "t" },
+  agent_tx: { x1: 310, y1: 454, x2: 890, y2: 624, tone: "d" },
+  lan: { x1: 130, y1: 414, x2: 130, y2: 560, tone: "a" },
+  udp: { x1: 190, y1: 414, x2: 190, y2: 560, tone: "d" },
+  relay_rail: { x1: 250, y1: 414, x2: 250, y2: 560, tone: "t" },
+  relay_hop: { x1: 0, y1: 0, x2: 0, y2: 0, tone: "t", d: "M250,472 C490,566 650,548 890,500" },
+};
+
+type StepDef = { nodes: NodeId[]; segs: string[] };
+
+export const SCENARIOS: Record<"chat" | "replay" | "mesh" | "file", StepDef[]> = {
+  chat: [
+    { nodes: ["phone"], segs: [] },
+    { nodes: ["phone", "ps"], segs: ["phone_ps"] },
+    { nodes: ["ps", "pc"], segs: ["ps_agent"] },
+    { nodes: ["pc", "llm"], segs: ["agent_llm"] },
+    { nodes: ["pc", "ps", "phone"], segs: ["ps_agent", "phone_ps"] },
+  ],
+  replay: [
+    { nodes: ["pc"], segs: [] },
+    { nodes: ["pc", "ps"], segs: ["ps_agent"] },
+    { nodes: ["ps", "phone"], segs: ["phone_ps"] },
+    { nodes: ["phone", "ps", "pc"], segs: ["phone_ps", "ps_agent"] },
+  ],
+  mesh: [
+    { nodes: ["pc"], segs: [] },
+    { nodes: ["pc", "peer"], segs: ["lan"] },
+    { nodes: ["pc"], segs: [] },
+    { nodes: ["pc", "peer"], segs: ["udp"] },
+    { nodes: ["pc"], segs: [] },
+    { nodes: ["pc", "piko", "peer"], segs: ["relay_rail", "relay_hop"] },
+    { nodes: ["pc", "piko", "peer"], segs: ["relay_rail", "relay_hop"] },
+  ],
+  file: [
+    { nodes: ["pc"], segs: [] },
+    { nodes: ["pc", "peer"], segs: ["lan"] },
+    { nodes: ["pc"], segs: [] },
+    { nodes: ["pc", "tx"], segs: ["agent_tx"] },
+    { nodes: ["pc", "tx", "peer"], segs: ["agent_tx"] },
+  ],
+};
+
+export type ScenarioId = "topo" | keyof typeof SCENARIOS;
+
+export function scenarioSteps(id: Exclude<ScenarioId, "topo">): number {
+  return SCENARIOS[id].length;
+}
+
+/* ---------------- the sheet ---------------- */
+
+export function SheetBase({
+  L,
+  scenario = "topo",
+  step = 0,
+}: {
+  L: DiagramLabels;
+  scenario?: ScenarioId;
+  step?: number;
+}) {
+  const demo = scenario !== "topo";
+  const def = demo ? SCENARIOS[scenario][Math.min(step, SCENARIOS[scenario].length - 1)] : null;
+  const litNodes = new Set<NodeId>(def?.nodes ?? []);
+  const activeSegs = def ? def.segs.map((k) => DEMO_SEGS[k]) : [];
+
+  // the transfer node keeps the legacy i18n key "cos" (renamed copy: aliang 传输通道)
+  const nodeTitle = (id: NodeId) => L[id === "tx" ? "cos" : id] ?? id;
+
   return (
     <div className="arch-fig-scroll">
       <svg
-        className="arch-fig"
+        className={`arch-fig${demo ? " sheet-focus" : ""}`}
         viewBox="0 0 1200 700"
         role="img"
         aria-label={`ARCH-01 · ${L.devices} / ${L.network} / ${L.cloud}`}
@@ -143,29 +245,19 @@ export function OverviewDiagram({ L }: { L: DiagramLabels }) {
         <line className="az-rule" x1={430} y1={80} x2={780} y2={80} />
         <line className="az-rule" x1={890} y1={80} x2={1130} y2={80} />
 
-        {/* devices */}
-        <Node x={70} y={120} w={240} num="01" icon="smartphone" title={L.phone} />
-        <Node x={70} y={330} w={240} num="02" icon="computer" title={L.pc} />
-        <Node x={70} y={560} w={240} num="03" icon="devices" title={L.peer} />
-
-        {/* cloud */}
-        <Node x={890} y={180} w={240} num="04" icon="dns" title={L.ps} cloud />
-        <Node x={890} y={330} w={240} num="05" icon="ai" title={L.llm} cloud />
-        <Node x={890} y={460} w={240} num="06" icon="relay" title={L.piko} cloud />
-        <Node x={890} y={590} w={240} num="07" icon="database" title={L.cos} cloud />
-
-        {/* wires */}
-        <line className="ae ae-session" x1={310} y1={160} x2={890} y2={212} markerEnd="url(#m-accent)" markerStart="url(#m-accent)" />
-        <line className="ae ae-session" x1={310} y1={372} x2={890} y2={240} markerEnd="url(#m-accent)" markerStart="url(#m-accent)" />
-        <line className="ae ae-tunnel" x1={310} y1={400} x2={890} y2={374} markerEnd="url(#m-tunnel)" />
-        <line className="ae ae-tunnel" x1={310} y1={432} x2={890} y2={494} markerEnd="url(#m-tunnel)" />
-        <line className="ae ae-data" x1={310} y1={454} x2={890} y2={624} markerEnd="url(#m-data)" />
-
-        {/* mesh carriers between 02 and 03 */}
-        <line className="ae ae-session" x1={130} y1={414} x2={130} y2={560} markerEnd="url(#m-accent)" markerStart="url(#m-accent)" />
-        <line className="ae ae-data" x1={190} y1={414} x2={190} y2={560} markerEnd="url(#m-data)" markerStart="url(#m-data)" />
-        <line className="ae ae-tunnel ae-dotted" x1={250} y1={414} x2={250} y2={560} markerEnd="url(#m-tunnel)" markerStart="url(#m-tunnel)" />
-        <path className="ae ae-tunnel ae-dotted" d="M250,472 C490,566 650,548 890,500" markerEnd="url(#m-tunnel)" fill="none" />
+        {/* base wires */}
+        <g className="base-wires">
+          <line className="ae ae-session" x1={310} y1={160} x2={890} y2={212} markerEnd="url(#m-accent)" markerStart="url(#m-accent)" />
+          <line className="ae ae-session" x1={310} y1={372} x2={890} y2={240} markerEnd="url(#m-accent)" markerStart="url(#m-accent)" />
+          <line className="ae ae-tunnel" x1={310} y1={400} x2={890} y2={374} markerEnd="url(#m-tunnel)" />
+          <line className="ae ae-tunnel" x1={310} y1={432} x2={890} y2={494} markerEnd="url(#m-tunnel)" />
+          <line className="ae ae-data" x1={310} y1={454} x2={890} y2={624} markerEnd="url(#m-data)" />
+          {/* mesh carriers between 02 and 03 */}
+          <line className="ae ae-session" x1={130} y1={414} x2={130} y2={560} markerEnd="url(#m-accent)" markerStart="url(#m-accent)" />
+          <line className="ae ae-data" x1={190} y1={414} x2={190} y2={560} markerEnd="url(#m-data)" markerStart="url(#m-data)" />
+          <line className="ae ae-tunnel ae-dotted" x1={250} y1={414} x2={250} y2={560} markerEnd="url(#m-tunnel)" markerStart="url(#m-tunnel)" />
+          <path className="ae ae-tunnel ae-dotted" d="M250,472 C490,566 650,548 890,500" markerEnd="url(#m-tunnel)" fill="none" />
+        </g>
         <text className="tag-mini tm-a" x={148} y={486}>{L.tLan}</text>
         <text className="tag-mini tm-d" x={208} y={512}>{L.tUdp}</text>
         <text className="tag-mini tm-t" x={268} y={538}>{L.tPiko}</text>
@@ -175,14 +267,37 @@ export function OverviewDiagram({ L }: { L: DiagramLabels }) {
         <Tag x={600} y={294} t="WS" tone="a" />
         <Tag x={600} y={374} t="LLM" tone="t" />
         <Tag x={600} y={452} t="TUN" tone="t" />
-        <Tag x={600} y={520} t="COS" tone="d" />
+        <Tag x={600} y={520} t="TX" tone="d" />
 
-        {/* signal packets — animated dashes flowing along each wire */}
-        <line className="pkt pkt-a" x1={310} y1={160} x2={890} y2={212} />
-        <line className="pkt pkt-a pkt-late" x1={310} y1={372} x2={890} y2={240} />
-        <line className="pkt pkt-t" x1={310} y1={400} x2={890} y2={374} />
-        <line className="pkt pkt-t pkt-late" x1={310} y1={432} x2={890} y2={494} />
-        <line className="pkt pkt-d" x1={310} y1={454} x2={890} y2={624} />
+        {/* nodes */}
+        <Node id="phone" num="01" title={nodeTitle("phone")} lit={litNodes.has("phone")} />
+        <Node id="pc" num="02" title={nodeTitle("pc")} lit={litNodes.has("pc")} />
+        <Node id="peer" num="03" title={nodeTitle("peer")} lit={litNodes.has("peer")} />
+        <Node id="ps" num="04" title={nodeTitle("ps")} lit={litNodes.has("ps")} cloud />
+        <Node id="llm" num="05" title={nodeTitle("llm")} lit={litNodes.has("llm")} cloud />
+        <Node id="piko" num="06" title={nodeTitle("piko")} lit={litNodes.has("piko")} cloud />
+        <Node id="tx" num="07" title={nodeTitle("tx")} lit={litNodes.has("tx")} cloud />
+
+        {/* always-on packets, topography mode only */}
+        {scenario === "topo" && (
+          <g className="pkt-layer">
+            <line className="pkt pkt-a" x1={310} y1={160} x2={890} y2={212} />
+            <line className="pkt pkt-a pkt-late" x1={310} y1={372} x2={890} y2={240} />
+            <line className="pkt pkt-t" x1={310} y1={400} x2={890} y2={374} />
+            <line className="pkt pkt-t pkt-late" x1={310} y1={432} x2={890} y2={494} />
+            <line className="pkt pkt-d" x1={310} y1={454} x2={890} y2={624} />
+          </g>
+        )}
+
+        {/* demo overlay: active wires of the current step */}
+        {demo &&
+          activeSegs.map((s, i) =>
+            s.d ? (
+              <path key={i} className={`demo-wire dw-${s.tone}`} d={s.d} fill="none" markerEnd="url(#m-tunnel)" />
+            ) : (
+              <line key={i} className={`demo-wire dw-${s.tone}`} x1={s.x1} y1={s.y1} x2={s.x2} y2={s.y2} />
+            ),
+          )}
 
         {/* sheet stamps */}
         <path className="az-mark" d="M28,20 v16 M20,28 h16" />
@@ -213,8 +328,20 @@ export function MeshDiagram({ L }: { L: DiagramLabels }) {
           </marker>
         </defs>
 
-        <Node x={60} y={118} w={240} num="01" icon="computer" title={L.pc} />
-        <Node x={900} y={118} w={240} num="02" icon="devices" title={L.peer} />
+        <g className="an-n">
+          <title>{L.pc}</title>
+          <rect className="an-box" x={60} y={118} width={240} height={NODE_H} rx={12} />
+          <text className="at-num" x={72} y={138}>01</text>
+          <Glyph name="computer" cx={180} cy={154} />
+          <text className="at-node-t" x={180} y={188} textAnchor="middle">{L.pc}</text>
+        </g>
+        <g className="an-n">
+          <title>{L.peer}</title>
+          <rect className="an-box" x={900} y={118} width={240} height={NODE_H} rx={12} />
+          <text className="at-num" x={912} y={138}>02</text>
+          <Glyph name="devices" cx={1020} cy={154} />
+          <text className="at-node-t" x={1020} y={188} textAnchor="middle">{L.peer}</text>
+        </g>
 
         {/* LAN direct */}
         <line className="ae ae-session" x1={300} y1={150} x2={900} y2={150} markerEnd="url(#m2-accent)" markerStart="url(#m2-accent)" />
