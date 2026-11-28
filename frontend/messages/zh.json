@@ -547,6 +547,399 @@
         "argsHint": "参数解析失败，已保留原始字符串",
         "backToServices": "返回服务页"
       }
+    },
+    "navArchitecture": "架构",
+    "architecture": {
+      "seoIntro": "手机如何控制电脑、设备何时组网直连、一条消息怎么走完本地→云端→手机、公网端口转发与云端终端、文件传输的真实链路——一张画在纸上的工程蓝图。",
+      "badge": "ARCHITECTURE BLUEPRINT",
+      "heroLabel": "系统架构",
+      "heroTitlePre": "每一台设备,都是",
+      "heroTitleEm": "一张网",
+      "heroTitlePost": "里的节点",
+      "heroLead": "从一条消息、一次终端会话到一次文件互传——拆解手机 App、云端服务与电脑 agent 之间的每一条链路:什么情况下直连、什么情况下组网、什么情况下走云端。这是一张画在纸上的工程蓝图,不是概念图。",
+      "dockKicker": "章节导航",
+      "dockTitle": "七个视角,读完整条链路",
+      "dockNote": "自上而下,每章一张图",
+      "dockAria": "架构页章节导航",
+      "legendTitle": "图例",
+      "overview": {
+        "title": "总架构:三端一云",
+        "lead": "设备端 / 网络 / 云端三层,一张图看清控制、消息、隧道与文件的去向。",
+        "points": [
+          "客户端是一枚 Go 单体二进制,以三进程形态常驻电脑:root core(56431,本地仪表盘+数据面)、companion/tray(托盘)、user agent runtime(56433,真正扫盘、注册、连云)。装好后,这台电脑就在你的账号目录里成为一台「设备」。",
+          "手机 App 连接云端会话中枢 PhoneServer(跑在自建 k8s 集群里),把手机变成跨设备控制台;网页控制台与手机是同一会话域的两个入口。",
+          "所有出站长连(agent→PhoneServer、agent→piko)都由设备端发起:电脑不需要公网 IP,也不开监听端口;公网访问则靠 frp 隧道腿反灌集群 ingress。",
+          "云端核心是自建 k8s 集群:PhoneServer、隧道栈(tunnel-gateway + piko)、PostgreSQL 等;静态资产与传输对象由 aliang 文件传输通道承载,sub2api 聚合多家 LLM 上游。",
+          "四个通用动作复用同一骨架——控制(ai_run)、消息、端口转发(tunnel.configure)、终端(terminal.*):都是「云端编排帧、设备本地执行、结果原路回放」。"
+        ],
+        "flowTitle": "骨架:任何一次远程操作都是这四拍",
+        "steps": [
+          {
+            "label": "发起",
+            "detail": "手机 App 或网页控制台发起操作,请求经公网门进入云端"
+          },
+          {
+            "label": "编排",
+            "detail": "PhoneServer 落库,并按设备路由到对应早已拨入的 agent WS"
+          },
+          {
+            "label": "执行",
+            "detail": "agent 在电脑本地起 agentcore 回合,读盘/终端/文件/peer 等工具本机执行"
+          },
+          {
+            "label": "回放",
+            "detail": "流式输出按帧沿 agent WS → PhoneServer → 手机回放并落库"
+          }
+        ]
+      },
+      "control": {
+        "title": "手机如何控制电脑",
+        "lead": "双 WS 中继:手机与电脑之间隔着一个云端编排层,电脑永远主动出站。",
+        "points": [
+          "手机控制电脑不靠手机直连电脑,而是「手机 ↔ PhoneServer ↔ agent」的双 WS 中继:手机与云端走 REST+WS,电脑端 agent 主动反向拨入 /ws/agent 保持长连——电脑因此不需要公网 IP。",
+          "手机发起一次「在电脑上做事」(ai_run_start),请求经该设备的 agent WS 下发,agent 进程内调 agentcore 起回合:纯进程内、零监听端口,读盘/终端/文件/peer 等工具都在电脑本地执行。",
+          "模型调用走平台通道:agent 经本机平台通道代理换平台设备凭据后请求平台网关,并用 --setting-sources 按信任档位隔离(isolated / sanitized / full)。",
+          "远程任务用平台设备 token、终端手敲走个人 settings 直连——两条凭据通道分离是有意设计:远程会话读不到你终端里的个人凭据。",
+          "流式输出按帧沿 agent WS → PhoneServer → 手机回放并落库;敏感动作挂起为「审批卡」,ai_run_status 查询待审项,ai_run_approve 接受/拒绝后继续。"
+        ],
+        "flowTitle": "一次 run 的六拍",
+        "steps": [
+          {
+            "label": "发起",
+            "detail": "手机 App 调 ai_run_start,请求经公网门进入 PhoneServer"
+          },
+          {
+            "label": "路由",
+            "detail": "PhoneServer 落库后按设备定位对应 agent WS 连接"
+          },
+          {
+            "label": "下发",
+            "detail": "指令帧经 agent WS 送达电脑(长连早已建立,无需临时建链)"
+          },
+          {
+            "label": "本地执行",
+            "detail": "agentcore 回合循环运行,工具在本机执行;模型调用经平台通道代理出站"
+          },
+          {
+            "label": "审批",
+            "detail": "敏感动作挂起审批卡,ai_run_approve 接受/拒绝后继续执行"
+          },
+          {
+            "label": "回放",
+            "detail": "输出按帧沿 agent WS → PhoneServer → 手机原路回放"
+          }
+        ]
+      },
+      "mesh": {
+        "title": "网络怎么走:什么情况下组网",
+        "lead": "LAN 直连、UDP 打洞、中继兜底——三种承载按顺序尝试,失败静默回落,永远有一条走得通的路。",
+        "points": [
+          "mesh 组网解决「同账号两台设备不经云端直达」,由发现、信任、打洞、承载四道机制依次工作。",
+          "发现:core 进程在 UDP 56440 广播 beacon,仅同一二层广播域可见(跨子网 / VPN TUN 会吞广播);云端账号目录(agent hello 上报的设备快照)是另一条跨网「准发现」路径。",
+          "信任锚在服务端 roster(带外权威):beacon 候选只是展示面,候选晋升为可拨对端需钉扎 + 对端 mesh 身份指纹精确相等 + SSH 握手,三闸 fail-closed;auto_peers 支持自动组网。",
+          "打洞:先 STUN 探测判 NAT 类型,再用同五元组 UDP punch 直连;对称型 NAT 是物理极限,只能转中继;public_listen 支持公网映射对端直连。",
+          "承载按载体分桶 lan_ok / udp_ok / piko_ok:LAN 直连、UDP punch、piko 中继依次尝试,失败静默回落;出口委托(delegate)可代理平台流量。",
+          "诊断面提供四个只读工具:组网就绪度 / 身份一致性 / STUN 实测 / LAN 候选清单,可直接读到载体分桶与拨号失败记录。"
+        ],
+        "flowTitle": "从发现到直连的五拍",
+        "steps": [
+          {
+            "label": "广播发现",
+            "detail": "同网段设备经 UDP beacon 相互可见,云端账号目录补充跨网线索"
+          },
+          {
+            "label": "信任晋升",
+            "detail": "候选经服务端 roster 校验:钉扎+指纹+SSH 握手三闸通过后才可拨"
+          },
+          {
+            "label": "NAT 判型",
+            "detail": "STUN 探测区分可打洞 NAT 与 symmetric(只能中继)"
+          },
+          {
+            "label": "直连尝试",
+            "detail": "同网段走 LAN 直连,跨网走同五元组 UDP punch"
+          },
+          {
+            "label": "静默兜底",
+            "detail": "直连失败静默回落 piko 中继,功能不中断"
+          }
+        ]
+      },
+      "message": {
+        "title": "一条消息的完整链路",
+        "lead": "本地 → 云端 → 手机:落库、路由、执行与回放,一帧的往返旅程。",
+        "points": [
+          "以「手机在会话里发一条消息」为例:App 请求经 PhoneServer 的公网门(HTTPS/WSS)进入云端,服务端先落库再路由。",
+          "PhoneServer 经 realtime broker(Redis)把帧投给目标设备的 agent WS——这条长连由 agent 早已反向拨入,无需临时建链。",
+          "agent 把帧交给本地 agentcore 回合循环,工具(读盘/终端/文件/peer)在电脑本地执行,模型调用经本机平台通道代理出站。",
+          "流式输出按帧沿 agent WS → PhoneServer → 手机 WS 回放并落库,历史会话可分页回看。",
+          "电脑本地的网页/仪表盘入口与手机同构:透传到同一个会话管理器,所以手机与网页共享同一会话域(跨端会话统一)。",
+          "会话结束或外部事件可经 listener(file_tail / process_exit / http_poll / webhook)以新回合注入绑定的会话。"
+        ],
+        "flowTitle": "一帧的往返",
+        "steps": [
+          {
+            "label": "手机发送",
+            "detail": "App 发请求到 PhoneServer 的公网门"
+          },
+          {
+            "label": "落库路由",
+            "detail": "服务端入库,并经 realtime broker 定位目标设备"
+          },
+          {
+            "label": "下发 agent",
+            "detail": "帧经该设备早已拨入的 agent WS 送达电脑"
+          },
+          {
+            "label": "本地执行",
+            "detail": "agentcore 回合循环运行,工具本机执行"
+          },
+          {
+            "label": "回放落库",
+            "detail": "输出按帧沿原路回手机并入库,历史可分页回看"
+          }
+        ]
+      },
+      "forward": {
+        "title": "手机发起公网端口转发",
+        "lead": "piko 隧道 + frp 边缘两层:内网端口如何获得一个公网地址——控制面签票,数据面按票对号入座。",
+        "points": [
+          "「手机发起公网端口转发」把内网端口暴露成公网地址,链路分两层:设备端连 piko 隧道、公网边缘走 frp 隧道腿。",
+          "发起:手机/仪表盘创建映射(存 PostgreSQL),PhoneServer 用 EC P-256 私钥签 route ticket(ES256,claims 含设备端点与同账号 .mesh,TTL 1 小时),经 tunnel.configure 帧下发 agent。",
+          "agent 收到后连 piko upstream(出站长连),注册 <设备ID>.tcp 及 .mesh 端点。",
+          "HTTP 访问链(tunnel.aliang.one):域名 → nginx TLS → frps → frpc 反灌集群 ingress → tunnel-gateway 按 Host slug 路由(/_piko → piko)→ piko 验票 → agent 本地端口。",
+          "裸 TCP(SSH/RDP 等保持连接型)另走一条专用端口段 → frps → 网关 TCP 段 → 按映射表签发 tcp 票据 → piko → agent .tcp 端点。",
+          "围栏:agent 侧有私网目标门控与会话窗口硬围栏;token 过期/续期会整会话重建隧道(指纹含 token 与过期时间)。"
+        ],
+        "flowTitle": "一张票据的旅程",
+        "steps": [
+          {
+            "label": "创建映射",
+            "detail": "手机/仪表盘提交映射,记录写入 PostgreSQL"
+          },
+          {
+            "label": "签发票据",
+            "detail": "PhoneServer 用 EC P-256 私钥签 route ticket(ES256),经 tunnel.configure 帧下发"
+          },
+          {
+            "label": "注册端点",
+            "detail": "agent 连 piko upstream,注册 .tcp / .mesh 端点"
+          },
+          {
+            "label": "公网访问",
+            "detail": "访问经 frp 隧道腿反灌 ingress,tunnel-gateway 按 Host slug 路由到 piko"
+          },
+          {
+            "label": "验票转发",
+            "detail": "piko 验票后把流量转发到 agent 本地端口"
+          }
+        ]
+      },
+      "terminal": {
+        "title": "Terminal 链路",
+        "lead": "如何创建、网页上怎么访问:一套 agent 内 PTY 栈,两端共用;网页只是视图,真终端活在电脑里。",
+        "points": [
+          "终端链路两端共用同一套 agent 内 PTY 栈:会话状态权威在 agent 进程内存,手机与网页都只是它的视图。",
+          "真 PTY:Unix 用 creack/pty,Windows 用 ConPTY(旧版本有管道兜底);会话管理器在内存里维护 2MiB 环形回放、配额挑战与闲置回收(分离 30 分钟 / 附着 24 小时)。",
+          "帧协议为 terminal.create / input / output / resize / close / replay / exit——创建、输入、缩放、回收都在同一套帧上完成。",
+          "手机端路径:terminal.create → PhoneServer → agent WS 分派 → PTY 逐帧回放。",
+          "网页端路径:浏览器访问本机仪表盘(56431,cookie ∥ loopback + 同源双闸),透传到 runtime(56433)的 stream 端点;刷新页面以同窗 id attach + replay 续屏,状态不丢。",
+          "安全与约束:入口有 4 位 PIN 保险箱(独立状态文件、防爆破阶梯、令牌每帧复验);孤儿连接延迟回收,撞会话上限会同步腾位。"
+        ],
+        "flowTitle": "从 create 到续屏",
+        "steps": [
+          {
+            "label": "创建会话",
+            "detail": "手机或网页发 terminal.create,agent 内分配 PTY 会话"
+          },
+          {
+            "label": "手机路径",
+            "detail": "经 PhoneServer → agent WS 分派,PTY 输出逐帧回放"
+          },
+          {
+            "label": "网页路径",
+            "detail": "浏览器经仪表盘双闸(cookie ∥ loopback + 同源)透传到 runtime stream 端点"
+          },
+          {
+            "label": "续屏",
+            "detail": "刷新以同窗 id attach + replay 恢复历史输出,状态不丢"
+          },
+          {
+            "label": "回收",
+            "detail": "闲置/孤儿会话按策略回收,超出上限同步腾位"
+          }
+        ]
+      },
+      "transfer": {
+        "title": "文件传输与 aliang-peer",
+        "lead": "通道保底、LAN 加速、punch 叠加:互拉文件的三级路径,以及把一切暴露给 AI 的 MCP 工具面。",
+        "points": [
+          "文件传输解决「同账号设备互拉文件」,aliang 文件传输通道是真值源;发起方用 peer_fetch_file 指定源设备与远端路径,服务端建 transfer 进入发起机的传输收件箱,完成经进度回传。",
+          "上传腿恒走 aliang 文件传输通道分块直传,支持 Range 断点续传与 sha256 校验——这是保底路径,始终可用。",
+          "接收腿做加速:按「同出口 IP + 子网重叠」判疑似同局域网,协商成功才下发直连候选;接收端先试 LAN 直连,凭据是服务端签发的一次性短时 token 与短证书,并做指纹钉扎。",
+          "LAN/握手/中途/sha 任一失败静默回落 aliang 文件传输通道,回带路径标记与失败阶段审计;后续批次叠加 punch 载体,按 LAN → punch → 通道依次尝试,public_listen 支持公网映射直连。",
+          "权限校验链为「同账号 → 设备开关 → 能力位」;peer_exec 与 peer_fetch_file 都受设备开关门控,校验不过一律拒绝。",
+          "aliang-peer 是平台托管的 MCP 工具面:注册进本机 agent 后,AI 即可调用 device_list / peer_exec / peer_fetch_file / device_note / listener_* / 组网诊断 / ai_run_* 等跨设备工具;另一层 aliangboard MCP 提供 K8s 集群运维与 SSH 服务器台账。"
+        ],
+        "flowTitle": "三级路径",
+        "steps": [
+          {
+            "label": "发起",
+            "detail": "peer_fetch_file 指定源设备与远端路径"
+          },
+          {
+            "label": "校验建单",
+            "detail": "服务端按「同账号 → 开关 → 能力位」校验后创建 transfer"
+          },
+          {
+            "label": "通道上传腿",
+            "detail": "发送方分块直传 aliang 文件传输通道,Range 续传 + sha256 校验(保底路径)"
+          },
+          {
+            "label": "接收腿加速",
+            "detail": "疑似同 LAN 时下发直连候选,接收端先试 LAN 直连"
+          },
+          {
+            "label": "静默回落",
+            "detail": "直连/打洞任一失败回落通道,回带路径标记与失败阶段审计"
+          },
+          {
+            "label": "完成回传",
+            "detail": "文件进入发起方传输收件箱,进度逐段回传"
+          }
+        ]
+      },
+      "toolsTitle": "工具面一览",
+      "toolsNote": "以上全部能力以 MCP 工具面注册进 AI 客户端,AI 直接可见、可直接调用。",
+      "toolsPeer": "aliang-peer",
+      "toolsPeerNote": "跨设备工具面",
+      "toolsPeerItems": [
+        "设备目录 device_list",
+        "远程执行 peer_exec",
+        "文件互拉 peer_fetch_file",
+        "共享备注 device_note",
+        "事件监听 listener_*",
+        "组网诊断 mesh_*",
+        "会话驱动 ai_run_*",
+        "审批裁决 ai_run_approve"
+      ],
+      "toolsBoard": "aliangboard",
+      "toolsBoardNote": "K8s 运维工具面",
+      "toolsBoardItems": [
+        "集群资源巡检 describe/list",
+        "容器取证 exec/browse",
+        "发布与回滚 rollout",
+        "镜像更新 update_image",
+        "SSH 服务器台账 wb_ssh_*",
+        "跨设备协同 peer"
+      ],
+      "ctaLabel": "开始组网",
+      "ctaTitlePre": "把这台电脑,变成",
+      "ctaTitleEm": "你网里",
+      "ctaTitlePost": "的一台设备",
+      "ctaLead": "下载 agent,常驻三进程,手机即刻可见。本页为简化示意,细节以产品实现为准。",
+      "ctaPrimary": "下载客户端",
+      "ctaSecondary": "查看文档",
+      "diagramLabels": {
+        "devices": "设备端 · DEVICES",
+        "network": "网络 · NETWORK",
+        "cloud": "云端 · CLOUD",
+        "phone": "手机 App",
+        "phoneSub": "跨设备控制台",
+        "pc": "电脑 · agent",
+        "pcSub": "core 56431 · agent 56433",
+        "peer": "另一台设备",
+        "peerSub": "组网对端",
+        "ps": "PhoneServer",
+        "psSub": "会话中枢 · k8s",
+        "llm": "平台网关",
+        "llmSub": "模型通道 · sub2api",
+        "piko": "piko 中继",
+        "pikoSub": "隧道 · 兜底载体",
+        "cos": "aliang 传输通道",
+        "cosSub": "静态资产 · 传输对象",
+        "ePhone": "REST + WS · 公网门",
+        "eAgent": "agent 反向拨入 /ws/agent · 长连",
+        "eDown": "下发:ai_run / tunnel.configure / terminal.create",
+        "eLlm": "模型调用 · 平台通道",
+        "ePiko": "注册端点 · 出站长连",
+        "eCos": "文件分块直传 · sha256",
+        "lan": "LAN 直连",
+        "udp": "UDP 打洞",
+        "relay": "云端中继",
+        "gridNote": "SCALE 1:1 · 阿良家的AI 工程部",
+        "sheetNo": "图号 ARCH-01",
+        "tLan": "LAN",
+        "tUdp": "UDP",
+        "tPiko": "PIKO",
+        "lanNote": "beacon · 56440"
+      },
+      "meshDiagram": {
+        "lanLabel": "LAN 直连 · 同二层广播域",
+        "udpLabel": "UDP punch · 同五元组 · STUN 判型",
+        "relayLabel": "piko 中继 · 兜底载体",
+        "lanNote": "beacon 广播发现 · 56440",
+        "udpNote": "打洞失败 → 静默回落",
+        "relayNote": "对称型 NAT / 直连失败 → 中继",
+        "sheetNo": "图号 ARCH-02"
+      },
+      "legend": [
+        "会话/控制帧:双向实线,同一条长连上往返",
+        "模型/隧道:虚线,设备主动出站的长连",
+        "数据/文件:细虚线,直传与透传",
+        "中继兜底:点线,直连失败时的云端路径"
+      ],
+      "dockNotes": [
+        "三端一云,一图总览",
+        "双 WS 中继,电脑永远主动出站",
+        "LAN · UDP · 中继,三级回落",
+        "落库 → 路由 → 回放,一帧的往返",
+        "签名票据 + 隧道两层",
+        "真 PTY 在电脑里,网页只是视图",
+        "aliang 通道保底,LAN 加速"
+      ],
+      "demo": {
+        "tabs": {
+          "topo": "拓扑图",
+          "chat": "发起对话",
+          "replay": "回放到手机",
+          "mesh": "跨设备访问",
+          "file": "文件传输"
+        },
+        "hint": "默认展示拓扑;点上方标签,看链路逐段走通",
+        "replayBtn": "重播",
+        "steps": {
+          "chat": [
+            "用户在手机上发起对话",
+            "请求经公网门(REST+WS)抵达会话中枢",
+            "会话中枢沿早已建立的 agent 长连下发",
+            "模型调用经平台通道出站推理",
+            "流式输出沿原路逐帧回放"
+          ],
+          "replay": [
+            "agent 在电脑本地执行完成",
+            "输出帧送回云端会话中枢",
+            "会话中枢把帧回放给手机",
+            "按帧回放并落库,历史可回看"
+          ],
+          "mesh": [
+            "从一台电脑发起跨设备访问",
+            "① 优先探测 LAN 直连(同广播域 beacon)",
+            "同广播域不可达 → 静默放弃",
+            "② 同五元组 UDP 打洞",
+            "NAT 不允许 → 静默放弃",
+            "③ 直连失败 → piko 中继兜底",
+            "✓ 信号抵达另一台电脑"
+          ],
+          "file": [
+            "发起文件互拉(peer_fetch_file)",
+            "先探测 LAN 直连是否可能",
+            "直连不可达 → 静默回落",
+            "改走 aliang 文件传输通道分块直传",
+            "✓ 接收方校验落盘,传输完成"
+          ]
+        }
+      }
     }
   },
   "footer": {

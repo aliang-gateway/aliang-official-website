@@ -547,6 +547,399 @@
         "argsHint": "Argument parse failed; raw string kept",
         "backToServices": "Back to services"
       }
+    },
+    "navArchitecture": "Architecture",
+    "architecture": {
+      "seoIntro": "How the phone controls your computer, when devices form a mesh, how a message travels local→cloud→phone, how port forwarding, cloud terminals and file transfers really work — an engineering blueprint, drawn on paper.",
+      "badge": "ARCHITECTURE BLUEPRINT",
+      "heroLabel": "Architecture",
+      "heroTitlePre": "Every device is a node in ",
+      "heroTitleEm": "your network",
+      "heroTitlePost": "",
+      "heroLead": "From a single message to a terminal session to a file transfer — every link between the phone app, the cloud services and the desktop agent: when traffic goes direct, when it forms a mesh, and when it rides the cloud. An engineering blueprint drawn on paper, not a concept sketch.",
+      "dockKicker": "Chapters",
+      "dockTitle": "Seven views of one pipeline",
+      "dockNote": "Top to bottom, one diagram each",
+      "dockAria": "Architecture page chapters",
+      "legendTitle": "Legend",
+      "overview": {
+        "title": "The big picture: devices, network, cloud",
+        "lead": "Three layers, one sheet — where control, messages, tunnels and files actually go.",
+        "points": [
+          "The client is a single Go binary that runs three resident processes: root core (56431, local dashboard + data plane), companion/tray, and the user agent runtime (56433, which scans, registers and dials the cloud). Once installed, the computer becomes a device in your account directory.",
+          "The phone app connects to the cloud session hub PhoneServer (running on our self-hosted k8s cluster) and turns the phone into a cross-device console; the web console and the phone are two entries into the same session domain.",
+          "Every outbound long-lived connection (agent→PhoneServer, agent→piko) is initiated by the device: computers need no public IP and open no listening ports; public access rides frp tunnel legs back into the cluster ingress.",
+          "The cloud core is a self-hosted k8s cluster: PhoneServer, the tunnel stack (tunnel-gateway + piko), PostgreSQL; static assets and transfer objects ride the Aliang Transfer channel, with sub2api aggregating LLM upstreams.",
+          "Four generic actions share one skeleton — control (ai_run), messages, port forwarding (tunnel.configure), terminal (terminal.*): the cloud orchestrates frames, the device executes locally, results replay along the same path."
+        ],
+        "flowTitle": "The skeleton: every remote operation is these four beats",
+        "steps": [
+          {
+            "label": "Initiate",
+            "detail": "The phone app or web console starts an operation; the request enters the cloud through a public gate"
+          },
+          {
+            "label": "Orchestrate",
+            "detail": "PhoneServer persists it and routes to the agent WS the target device dialed in long ago"
+          },
+          {
+            "label": "Execute",
+            "detail": "The agent runs an agentcore turn locally — disk/terminal/file/peer tools all execute on the computer"
+          },
+          {
+            "label": "Replay",
+            "detail": "Streaming output flows back frame by frame along agent WS → PhoneServer → phone, persisted for history"
+          }
+        ]
+      },
+      "control": {
+        "title": "How the phone controls the computer",
+        "lead": "A dual-WS relay: a cloud orchestration layer sits between phone and computer, and the computer always dials out first.",
+        "points": [
+          "Phone controls PC not by direct connection but through a 「phone ↔ PhoneServer ↔ agent」 dual-WS relay: the phone talks REST+WS to the cloud, while the desktop agent dials into /ws/agent and keeps a long connection — so the computer needs no public IP.",
+          "Starting work on the computer (ai_run_start) sends a frame down that agent WS; the agent runs an agentcore turn in-process: no listening ports, and tools (disk, terminal, files, peer) execute locally.",
+          "Model calls ride the platform channel: the agent swaps credentials through a local platform-channel proxy, and --setting-sources isolates settings by trust tier (isolated / sanitized / full).",
+          "Remote runs use the platform device token while typing in your own terminal uses your personal settings — the credential split is deliberate: a remote session cannot read your terminal's personal credentials.",
+          "Streaming output replays frame by frame along agent WS → PhoneServer → phone and is persisted; sensitive actions suspend as approval cards, polled via ai_run_status and decided via ai_run_approve accept/deny."
+        ],
+        "flowTitle": "Six beats of one run",
+        "steps": [
+          {
+            "label": "Initiate",
+            "detail": "The app calls ai_run_start; the request enters PhoneServer through a public gate"
+          },
+          {
+            "label": "Route",
+            "detail": "PhoneServer persists it and locates the agent WS for that device"
+          },
+          {
+            "label": "Dispatch",
+            "detail": "The command frame rides the existing agent WS — no temporary connection needed"
+          },
+          {
+            "label": "Execute locally",
+            "detail": "The agentcore turn loop runs locally; model calls egress via the platform-channel proxy"
+          },
+          {
+            "label": "Approve",
+            "detail": "Sensitive actions suspend as approval cards; ai_run_approve accepts or denies"
+          },
+          {
+            "label": "Replay",
+            "detail": "Output flows back frame by frame along agent WS → PhoneServer → phone"
+          }
+        ]
+      },
+      "mesh": {
+        "title": "How traffic travels: when devices mesh",
+        "lead": "LAN direct, UDP hole punching, relay fallback — three carriers tried in order, falling back silently, so a path always exists.",
+        "points": [
+          "Mesh networking lets two devices of the same account reach each other without the cloud, through four mechanisms: discovery, trust, punching, carriers.",
+          "Discovery: the core process broadcasts beacons on UDP 56440, visible only within the same L2 broadcast domain (cross-subnet / VPN TUNs swallow broadcast); the cloud account directory (device snapshots reported at agent hello) is the cross-network quasi-discovery path.",
+          "The trust anchor is the server-side roster (out-of-band authority): beacon candidates are display-only — promotion to dialable requires pinning + an exact mesh identity fingerprint match + an SSH handshake, all three fail-closed; auto_peers supports automatic meshing.",
+          "Punching: a STUN probe first classifies the NAT, then a same-5-tuple UDP punch attempts direct connection; symmetric NAT is a physical limit and must relay; public_listen supports direct connection to publicly mapped peers.",
+          "Carriers are bucketed as lan_ok / udp_ok / piko_ok: LAN direct, UDP punch, piko relay tried in order with silent fallback; egress delegation lets one device proxy another's platform traffic.",
+          "Diagnostics expose four read-only tools: mesh readiness, identity consistency, live STUN probes and LAN candidate lists — including carrier buckets and dial-failure records."
+        ],
+        "flowTitle": "Five beats from discovery to direct",
+        "steps": [
+          {
+            "label": "Broadcast discovery",
+            "detail": "Same-subnet devices see each other via UDP beacons; the cloud directory adds cross-network hints"
+          },
+          {
+            "label": "Trust promotion",
+            "detail": "Candidates pass the server roster check: pinning + fingerprint + SSH handshake, fail-closed"
+          },
+          {
+            "label": "NAT classification",
+            "detail": "STUN separates punchable NATs from symmetric ones (relay only)"
+          },
+          {
+            "label": "Direct attempt",
+            "detail": "Same subnet goes LAN direct; across networks, a same-5-tuple UDP punch"
+          },
+          {
+            "label": "Silent fallback",
+            "detail": "Failed direct attempts fall back to the piko relay without interrupting the feature"
+          }
+        ]
+      },
+      "message": {
+        "title": "One message, end to end",
+        "lead": "Local → cloud → phone: persistence, routing, execution and replay — the round trip of one frame.",
+        "points": [
+          "Take a message sent from the phone: the app request enters the cloud through a PhoneServer public gate (HTTPS/WSS); the server persists first, then routes.",
+          "PhoneServer delivers the frame to the target device's agent WS through the realtime broker (Redis) — a connection the agent dialed in long ago, no temporary link needed.",
+          "The agent hands the frame to the local agentcore turn loop; tools (disk, terminal, files, peer) run on the computer, model calls egress via the local platform-channel proxy.",
+          "Streaming output replays frame by frame along agent WS → PhoneServer → phone WS and is persisted; history pages back through every turn.",
+          "The desktop web/dashboard entry is isomorphic: it proxies into the same session manager, so phone and web share one session domain (sessions unified across devices).",
+          "Turn end or external events can be injected as new turns via listeners (file_tail / process_exit / http_poll / webhook)."
+        ],
+        "flowTitle": "The round trip of one frame",
+        "steps": [
+          {
+            "label": "Phone sends",
+            "detail": "The app posts to a PhoneServer public gate"
+          },
+          {
+            "label": "Persist & route",
+            "detail": "The server stores it and locates the device via the realtime broker"
+          },
+          {
+            "label": "Dispatch to agent",
+            "detail": "The frame rides the agent WS that device dialed in long ago"
+          },
+          {
+            "label": "Execute locally",
+            "detail": "The agentcore turn loop runs; tools execute on the computer"
+          },
+          {
+            "label": "Replay & persist",
+            "detail": "Output flows back along the same path and lands in history"
+          }
+        ]
+      },
+      "forward": {
+        "title": "Port forwarding, started from the phone",
+        "lead": "piko tunnel + frp edge, two layers: how an internal port earns a public address — the control plane signs tickets, the data plane matches them.",
+        "points": [
+          "Publishing an internal port as a public address has two layers: the device side connects the piko tunnel, and the public edge rides frp tunnel legs.",
+          "Initiation: the phone/dashboard creates a mapping (stored in PostgreSQL); PhoneServer signs a route ticket with an EC P-256 key (ES256, claims list the device endpoints plus same-account .mesh, TTL 1 hour) and dispatches it via a tunnel.configure frame.",
+          "On receipt the agent connects the piko upstream (outbound long connection) and registers <deviceID>.tcp and .mesh endpoints.",
+          "The HTTP access chain (tunnel.aliang.one): domain → nginx TLS → frps → frpc back into cluster ingress → tunnel-gateway routes by Host slug (/_piko → piko) → piko verifies the ticket → the agent's local port.",
+          "Bare TCP (SSH/RDP and other long-lived protocols) takes a separate path: a dedicated public TCP port range → frps → gateway TCP section → tcp ticket signed per the mapping table → piko → the agent's .tcp endpoint.",
+          "Guardrails: the agent gates private targets and hard-caps the session window; token expiry/renewal rebuilds the tunnel session (the fingerprint includes token and expiry)."
+        ],
+        "flowTitle": "The journey of a ticket",
+        "steps": [
+          {
+            "label": "Create mapping",
+            "detail": "The phone/dashboard submits it; the record lands in PostgreSQL"
+          },
+          {
+            "label": "Sign ticket",
+            "detail": "PhoneServer signs the route ticket (ES256) and dispatches it via tunnel.configure"
+          },
+          {
+            "label": "Register endpoints",
+            "detail": "The agent connects the piko upstream and registers .tcp / .mesh endpoints"
+          },
+          {
+            "label": "Public access",
+            "detail": "Visitors ride frp legs into ingress; tunnel-gateway routes by Host slug to piko"
+          },
+          {
+            "label": "Verify & forward",
+            "detail": "piko verifies the ticket and forwards traffic to the agent's local port"
+          }
+        ]
+      },
+      "terminal": {
+        "title": "The terminal link",
+        "lead": "How sessions are created and how the web reaches them: one in-agent PTY stack, shared by both ends — the web is a view, the real terminal lives in the computer.",
+        "points": [
+          "Both ends share the same in-agent PTY stack: the session state authority lives in the agent's memory; phone and web are merely views of it.",
+          "Real PTYs: creack/pty on Unix, ConPTY on Windows (pipe fallback on older builds); the session manager keeps a 2MiB ring replay, quota challenges and idle reclamation (detached 30 min / attached 24 h) in memory.",
+          "The frame protocol is terminal.create / input / output / resize / close / replay / exit — creation, input, resizing and teardown all ride the same frames.",
+          "The phone path: terminal.create → PhoneServer → agent WS dispatch → frame-by-frame PTY replay.",
+          "The web path: the browser hits the local dashboard (56431, cookie ∥ loopback + same-origin dual gate), which proxies to the runtime stream endpoint (56433); refreshing re-attaches with the same window id and replays — no state lost.",
+          "Safety and limits: the entry has a 4-digit PIN vault (separate state file, anti-brute-force ladder, per-frame token re-verification); orphan connections are reclaimed with delay and hitting the session cap evicts synchronously."
+        ],
+        "flowTitle": "From create to reattach",
+        "steps": [
+          {
+            "label": "Create session",
+            "detail": "Phone or web sends terminal.create; the agent allocates a PTY session"
+          },
+          {
+            "label": "Phone path",
+            "detail": "Via PhoneServer → agent WS dispatch, PTY output replays frame by frame"
+          },
+          {
+            "label": "Web path",
+            "detail": "The browser proxies through the dashboard dual gate to the runtime stream endpoint"
+          },
+          {
+            "label": "Reattach",
+            "detail": "Refresh re-attaches with the same window id and replays history — state intact"
+          },
+          {
+            "label": "Reclaim",
+            "detail": "Idle/orphan sessions reclaim by policy; hitting the cap evicts synchronously"
+          }
+        ]
+      },
+      "transfer": {
+        "title": "File transfer & aliang-peer",
+        "lead": "Channel floor, LAN accelerator, punch layered on: the three-tier path for device-to-device pulls, plus the MCP tool surface that exposes it all to AI.",
+        "points": [
+          "File transfer moves files between devices of the same account, with the Aliang Transfer channel as the source of truth: peer_fetch_file names the source device and remote path, the server opens a transfer into the requester's inbox, and completion arrives via progress.",
+          "The upload leg always chunks straight through the Aliang Transfer channel with Range resume and sha256 verification — the guaranteed path that always works.",
+          "The receive leg accelerates: suspected same-LAN (same egress IP + subnet overlap) triggers negotiation; only on success does the server hand out direct candidates — the receiver tries LAN first with a one-time short-lived token, a short-lived certificate and fingerprint pinning.",
+          "Any LAN/handshake/mid-transfer/sha failure silently falls back to the Aliang Transfer channel and reports a path marker plus the failure stage; later builds layer the punch carrier, trying LAN → punch → channel in order, with public_listen for publicly mapped peers.",
+          "The permission chain is same-account → device switch → capability bit; peer_exec and peer_fetch_file are both gated by the device switch and refuse otherwise.",
+          "aliang-peer is the platform-hosted MCP tool surface: registered into the local agent, AI can call device_list / peer_exec / peer_fetch_file / device_note / listener_* / mesh diagnostics / ai_run_* directly; the second surface, aliangboard MCP, covers k8s ops and an SSH server ledger."
+        ],
+        "flowTitle": "Three tiers",
+        "steps": [
+          {
+            "label": "Initiate",
+            "detail": "peer_fetch_file names the source device and remote path"
+          },
+          {
+            "label": "Verify & open",
+            "detail": "The server checks same-account → switch → capability, then opens the transfer"
+          },
+          {
+            "label": "Channel upload leg",
+            "detail": "The sender chunks straight through the Aliang Transfer channel with Range resume + sha256 (the guaranteed path)"
+          },
+          {
+            "label": "Receive-leg boost",
+            "detail": "Suspected same-LAN hands out direct candidates; the receiver tries LAN first"
+          },
+          {
+            "label": "Silent fallback",
+            "detail": "Any direct/punch failure falls back to the channel with a path marker and failure-stage audit"
+          },
+          {
+            "label": "Completion",
+            "detail": "The file lands in the requester's inbox; progress streams back in segments"
+          }
+        ]
+      },
+      "toolsTitle": "Tool surfaces",
+      "toolsNote": "All of the above is exposed to AI clients as MCP tool surfaces — visible and directly callable.",
+      "toolsPeer": "aliang-peer",
+      "toolsPeerNote": "Cross-device tool surface",
+      "toolsPeerItems": [
+        "Device directory device_list",
+        "Remote exec peer_exec",
+        "File pulls peer_fetch_file",
+        "Shared notes device_note",
+        "Event listeners listener_*",
+        "Mesh diagnostics mesh_*",
+        "Session driver ai_run_*",
+        "Approvals ai_run_approve"
+      ],
+      "toolsBoard": "aliangboard",
+      "toolsBoardNote": "K8s ops tool surface",
+      "toolsBoardItems": [
+        "Cluster describe/list",
+        "Pod forensics exec/browse",
+        "Rollout & rollback",
+        "Image updates update_image",
+        "SSH server ledger wb_ssh_*",
+        "Peer coordination"
+      ],
+      "ctaLabel": "Start meshing",
+      "ctaTitlePre": "Turn this computer into a device in ",
+      "ctaTitleEm": "your network",
+      "ctaTitlePost": "",
+      "ctaLead": "Install the agent, let the three processes run, and your phone sees it instantly. This page is a simplified schematic — details follow the product implementation.",
+      "ctaPrimary": "Download the client",
+      "ctaSecondary": "Read the docs",
+      "diagramLabels": {
+        "devices": "DEVICES",
+        "network": "NETWORK",
+        "cloud": "CLOUD",
+        "phone": "Phone App",
+        "phoneSub": "Cross-device console",
+        "pc": "Computer · agent",
+        "pcSub": "core 56431 · agent 56433",
+        "peer": "Peer device",
+        "peerSub": "Mesh peer",
+        "ps": "PhoneServer",
+        "psSub": "Session hub · k8s",
+        "llm": "LLM gateway",
+        "llmSub": "Model channel · sub2api",
+        "piko": "piko relay",
+        "pikoSub": "Tunnel · fallback carrier",
+        "cos": "Aliang Transfer",
+        "cosSub": "Assets · transfer objects",
+        "ePhone": "REST + WS · public gates",
+        "eAgent": "agent dials /ws/agent · long connection",
+        "eDown": "Dispatch: ai_run / tunnel.configure / terminal.create",
+        "eLlm": "Model calls · platform channel",
+        "ePiko": "Endpoint registration · outbound long conn",
+        "eCos": "Chunked upload · sha256",
+        "lan": "LAN direct",
+        "udp": "UDP punch",
+        "relay": "Cloud relay",
+        "gridNote": "SCALE 1:1 · ALIANG ENGINEERING",
+        "sheetNo": "SHEET ARCH-01",
+        "tLan": "LAN",
+        "tUdp": "UDP",
+        "tPiko": "PIKO",
+        "lanNote": "beacon · 56440"
+      },
+      "meshDiagram": {
+        "lanLabel": "LAN direct · same L2 domain",
+        "udpLabel": "UDP punch · same 5-tuple · STUN typed",
+        "relayLabel": "piko relay · fallback carrier",
+        "lanNote": "beacon discovery · 56440",
+        "udpNote": "punch fails → silent fallback",
+        "relayNote": "symmetric NAT / direct fails → relay",
+        "sheetNo": "SHEET ARCH-02"
+      },
+      "legend": [
+        "Session/control frames: solid two-way line over one long connection",
+        "Model/tunnel: dashed, device-initiated outbound long connections",
+        "Data/files: thin dash, direct transfer and proxying",
+        "Relay fallback: dotted, the cloud path when direct fails"
+      ],
+      "dockNotes": [
+        "Three ends, one cloud",
+        "Dual-WS relay; the computer dials out first",
+        "LAN · UDP · relay, three-tier fallback",
+        "Persist → route → replay, one frame's trip",
+        "Signed tickets + two tunnel layers",
+        "Real PTY lives in the computer; web is a view",
+        "Aliang channel floor, LAN accelerator"
+      ],
+      "demo": {
+        "tabs": {
+          "topo": "Topology",
+          "chat": "Start a chat",
+          "replay": "Replay to phone",
+          "mesh": "Cross-device",
+          "file": "File transfer"
+        },
+        "hint": "The sheet shows the topology by default; pick a tab to walk the link segment by segment",
+        "replayBtn": "Replay",
+        "steps": {
+          "chat": [
+            "The user starts a chat on the phone",
+            "The request reaches the session hub through the public gate (REST+WS)",
+            "The hub dispatches down the long-established agent connection",
+            "Model calls egress through the platform channel",
+            "Streaming output replays frame by frame along the same path"
+          ],
+          "replay": [
+            "The agent finishes executing locally",
+            "Output frames return to the cloud session hub",
+            "The hub replays the frames to the phone",
+            "Frames persist as history, pageable anytime"
+          ],
+          "mesh": [
+            "Cross-device access starts from one computer",
+            "① Probe LAN direct first (same-broadcast-domain beacon)",
+            "Same broadcast domain unreachable → silent abort",
+            "② Same-5-tuple UDP hole punch",
+            "NAT refuses → silent abort",
+            "③ Direct fails → piko relay as the fallback",
+            "✓ The signal reaches the other computer"
+          ],
+          "file": [
+            "Pull a file (peer_fetch_file)",
+            "First probe whether LAN direct is possible",
+            "Direct unreachable → silent fallback",
+            "Chunked transfer via the Aliang Transfer channel instead",
+            "✓ The receiver verifies and lands the file — done"
+          ]
+        }
+      }
     }
   },
   "footer": {

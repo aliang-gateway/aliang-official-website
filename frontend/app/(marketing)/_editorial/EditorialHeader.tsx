@@ -24,8 +24,9 @@ export function EditorialHeader() {
   const pages = [
     { href: "/", label: t("navHome"), num: "01", exact: true },
     { href: "/services", label: t("navServices"), num: "02", exact: false },
-    { href: "/download", label: t("navDownload"), num: "03", exact: false },
-    { href: "/docs", label: t("navDoc"), num: "04", exact: false },
+    { href: "/architecture", label: t("navArchitecture"), num: "03", exact: false },
+    { href: "/download", label: t("navDownload"), num: "04", exact: false },
+    { href: "/docs", label: t("navDoc"), num: "05", exact: false },
   ];
 
   const isCurrent = (href: string, exact: boolean) =>
