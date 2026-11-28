@@ -36,7 +36,10 @@ export async function generateMetadata(): Promise<Metadata> {
 function Flow({ title, steps }: { title: string; steps: Step[] }) {
   return (
     <div className="arch-flow" data-reveal>
-      <div className="arch-flow-title">{title}</div>
+      <div className="arch-flow-title">
+        <span>{title}</span>
+        <span className="arch-flow-tag">FLOW-{String(steps.length).padStart(2, "0")}</span>
+      </div>
       <ol className="arch-steps">
         {steps.map((s, i) => (
           <li className="arch-step" key={s.label}>

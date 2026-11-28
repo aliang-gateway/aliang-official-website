@@ -846,9 +846,9 @@
         "cloud": "云端 · CLOUD",
         "phone": "手机 App",
         "phoneSub": "跨设备控制台",
-        "pc": "电脑(装了 agent)",
+        "pc": "电脑 · agent",
         "pcSub": "core 56431 · agent 56433",
-        "peer": "同账号另一台设备",
+        "peer": "另一台设备",
         "peerSub": "组网对端",
         "ps": "PhoneServer",
         "psSub": "会话中枢 · k8s",
@@ -868,7 +868,11 @@
         "udp": "UDP 打洞",
         "relay": "云端中继",
         "gridNote": "SCALE 1:1 · 阿良家的AI 工程部",
-        "sheetNo": "图号 ARCH-01"
+        "sheetNo": "图号 ARCH-01",
+        "tLan": "LAN",
+        "tUdp": "UDP",
+        "tPiko": "PIKO",
+        "lanNote": "beacon · 56440"
       },
       "meshDiagram": {
         "lanLabel": "LAN 直连 · 同二层广播域",
