@@ -4,10 +4,11 @@ import { useEffect, useRef, useState } from "react";
 import { NODE_POS, SCENARIOS, SheetBase, scenarioSteps, type DiagramLabels, type ScenarioId } from "./diagrams";
 
 export type DemoLabels = {
-  tabs: { topo: string; chat: string; replay: string; mesh: string; file: string };
+  tabs: { topo: string; chat: string; replay: string; mesh: string; file: string; forward: string; terminal: string };
   hint: string;
   replayBtn: string;
-  steps: Record<"chat" | "replay" | "mesh" | "file", string[]>;
+  chipPre: string;
+  steps: Record<"chat" | "replay" | "mesh" | "file" | "forward" | "terminal", string[]>;
 };
 
 const DEMO_TABS: { id: ScenarioId; key: keyof DemoLabels["tabs"] }[] = [
@@ -15,6 +16,8 @@ const DEMO_TABS: { id: ScenarioId; key: keyof DemoLabels["tabs"] }[] = [
   { id: "chat", key: "chat" },
   { id: "replay", key: "replay" },
   { id: "mesh", key: "mesh" },
+  { id: "forward", key: "forward" },
+  { id: "terminal", key: "terminal" },
   { id: "file", key: "file" },
 ];
 
@@ -62,6 +65,20 @@ export function TopologyExplorer({
     setStep(0);
     setRunId((r) => r + 1);
   };
+
+  // chapters across the page can activate a scenario here
+  useEffect(() => {
+    const onGoto = (e: Event) => {
+      const id = (e as CustomEvent<string>).detail;
+      if (!id || !(id in SCENARIOS)) return;
+      stopTimer();
+      setScenario(id as ScenarioId);
+      setStep(0);
+      setRunId((r) => r + 1);
+    };
+    window.addEventListener("arch-demo-goto", onGoto);
+    return () => window.removeEventListener("arch-demo-goto", onGoto);
+  }, []);
 
   // keep the lit region of the sheet in view on narrow screens
   useEffect(() => {

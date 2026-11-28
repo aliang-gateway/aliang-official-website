@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
-import { MeshDiagram, type DiagramLabels } from "./diagrams";
+import { ForwardDiagram, MeshDiagram, TerminalDiagram, type DiagramLabels } from "./diagrams";
 import { TopologyExplorer, type DemoLabels } from "./TopologyExplorer";
+import { DemoLinkChip } from "./DemoLinkChip";
 
 type Step = { label: string; detail: string };
 type SectionCopy = {
@@ -17,9 +18,21 @@ const SECTION_IDS = ["overview", "control", "mesh", "message", "forward", "termi
 type SectionId = (typeof SECTION_IDS)[number];
 
 /** The two sheets: which section carries which diagram. */
-const DIAGRAMS: Partial<Record<SectionId, "overview" | "mesh">> = {
+const DIAGRAMS: Partial<Record<SectionId, "overview" | "mesh" | "forward" | "terminal">> = {
   overview: "overview",
   mesh: "mesh",
+  forward: "forward",
+  terminal: "terminal",
+};
+
+/** chapter → which overview-sheet demo tab it corresponds to */
+const CHAPTER_DEMO: Partial<Record<SectionId, "chat" | "replay" | "mesh" | "forward" | "terminal" | "file">> = {
+  control: "chat",
+  mesh: "mesh",
+  message: "replay",
+  forward: "forward",
+  terminal: "terminal",
+  transfer: "file",
 };
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -62,6 +75,8 @@ export default async function ArchitecturePage() {
 
   const diagramLabels = t.raw("diagramLabels") as DiagramLabels;
   const meshLabels = t.raw("meshDiagram") as DiagramLabels;
+  const forwardLabels = t.raw("forwardDiagram") as DiagramLabels;
+  const terminalLabels = t.raw("terminalDiagram") as DiagramLabels;
   const demoLabels = t.raw("demo") as DemoLabels;
   const legend = t.raw("legend") as string[];
   const dockNotes = t.raw("dockNotes") as string[];
@@ -126,6 +141,7 @@ export default async function ArchitecturePage() {
       {/* ---------------- CHAPTERS ---------------- */}
       {sections.map((s, index) => {
         const diagram = DIAGRAMS[s.id];
+        const demoKey = CHAPTER_DEMO[s.id];
         return (
           <section id={s.id} className="arch-section" key={s.id} aria-labelledby={`${s.id}-title`}>
             <div className="container wide">
@@ -142,7 +158,11 @@ export default async function ArchitecturePage() {
 
               {diagram === "overview" && (
                 <>
-                  <div data-reveal data-reveal-delay="1">
+                  <div className="arch-plate" data-reveal data-reveal-delay="1">
+                    <div className="arch-plate-head">
+                      <span className="arch-plate-name">{t.raw("diagramLabels.sheetTitle")}</span>
+                      <span className="arch-plate-no">ARCH-01</span>
+                    </div>
                     <TopologyExplorer
                       L={diagramLabels}
                       demo={demoLabels}
@@ -157,8 +177,30 @@ export default async function ArchitecturePage() {
                   </div>
                 </>
               )}
+              {diagram === "forward" && (
+                <figure className="arch-plate" data-reveal data-reveal-delay="1">
+                  <div className="arch-plate-head">
+                    <span className="arch-plate-name">{t.raw("forwardDiagram.title")}</span>
+                    <span className="arch-plate-no">ARCH-03</span>
+                  </div>
+                  <ForwardDiagram L={{ ...diagramLabels, ...forwardLabels }} />
+                </figure>
+              )}
+              {diagram === "terminal" && (
+                <figure className="arch-plate" data-reveal data-reveal-delay="1">
+                  <div className="arch-plate-head">
+                    <span className="arch-plate-name">{t.raw("terminalDiagram.title")}</span>
+                    <span className="arch-plate-no">ARCH-04</span>
+                  </div>
+                  <TerminalDiagram L={{ ...diagramLabels, ...terminalLabels }} />
+                </figure>
+              )}
               {diagram === "mesh" && (
                 <figure className="arch-plate" data-reveal data-reveal-delay="1">
+                  <div className="arch-plate-head">
+                    <span className="arch-plate-name">{t.raw("meshDiagram.title")}</span>
+                    <span className="arch-plate-no">ARCH-02</span>
+                  </div>
                   <MeshDiagram L={{ ...diagramLabels, ...meshLabels }} />
                 </figure>
               )}
@@ -171,6 +213,11 @@ export default async function ArchitecturePage() {
                 </ul>
                 <Flow title={s.copy.flowTitle} steps={s.copy.steps} />
               </div>
+              {demoKey && (
+                <div className="arch-demo-link-row" data-reveal>
+                  <DemoLinkChip scenario={demoKey} label={`${demoLabels.chipPre} · ${demoLabels.tabs[demoKey]}`} />
+                </div>
+              )}
             </div>
           </section>
         );
