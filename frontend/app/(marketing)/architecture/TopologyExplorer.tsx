@@ -53,18 +53,13 @@ export function TopologyExplorer({ L, demo }: { L: DiagramLabels; demo: DemoLabe
 
   useEffect(() => {
     if (scenario === "topo") return;
-    const iv = setInterval(() => {
-      setStep((s) => {
-        if (s >= total - 1) {
-          clearInterval(iv);
-          return s;
-        }
-        return s + 1;
-      });
-    }, STEP_MS);
-    timer.current = iv;
-    return () => clearInterval(iv);
-  }, [scenario, runId, total]);
+    if (step >= total - 1) return;
+    // per-step dwell: probes are quick, failures snappy, the arrival beat holds
+    const ms = SCENARIOS[scenario][step]?.ms ?? STEP_MS;
+    const t = setTimeout(() => setStep((s) => Math.min(s + 1, total - 1)), ms);
+    timer.current = t;
+    return () => clearTimeout(t);
+  }, [scenario, runId, step, total]);
 
   const captions = scenario === "topo" ? [] : demo.steps[scenario];
   const caption = scenario === "topo" ? demo.hint : captions[Math.min(step, captions.length - 1)];
@@ -91,7 +86,14 @@ export function TopologyExplorer({ L, demo }: { L: DiagramLabels; demo: DemoLabe
       </figure>
 
       <div className="arch-demo-bar" aria-live="polite">
-        <span className={`arch-demo-cap${done ? " is-done" : ""}`}>{caption}</span>
+        {scenario !== "topo" && (
+          <span className="arch-demo-shot">
+            SHOT {step + 1}/{total}
+          </span>
+        )}
+        <span key={`${scenario}-${step}`} className={`arch-demo-cap${done ? " is-done" : ""}`}>
+          {caption}
+        </span>
         {scenario !== "topo" && (
           <span className="arch-demo-dots">
             {Array.from({ length: total }, (_, i) => (
@@ -115,5 +117,5 @@ export function TopologyExplorer({ L, demo }: { L: DiagramLabels; demo: DemoLabe
   );
 }
 
-// keep the scenarios import used for typing clarity in dev builds
-void SCENARIOS;
+// SCENARIOS is consumed for per-step dwell timing
+

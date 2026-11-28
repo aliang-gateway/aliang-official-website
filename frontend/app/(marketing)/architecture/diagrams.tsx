@@ -28,6 +28,7 @@ const GLYPHS: Record<string, React.ReactNode> = {
   smartphone: (
     <>
       <rect x="7.5" y="2.5" width="9" height="19" rx="2" />
+      <path d="M10.5,5.2 h3" />
       <path d="M10.5,18.5 h3" />
     </>
   ),
@@ -144,49 +145,51 @@ function Tag({ x, y, t, tone }: { x: number; y: number; t: string; tone: "a" | "
 
 type Tone = "a" | "t" | "d";
 type Seg = { x1: number; y1: number; x2: number; y2: number; tone: Tone; d?: string };
+type Mark = { x: number; y: number; t: "✕" | "✓"; tone: Tone };
+type StepDef = { nodes: NodeId[]; segs: string[]; mark?: Mark; ms?: number };
 
 const DEMO_SEGS: Record<string, Seg> = {
   phone_ps: { x1: 310, y1: 160, x2: 890, y2: 212, tone: "a" },
   ps_agent: { x1: 310, y1: 372, x2: 890, y2: 240, tone: "a" },
+  ps_agent_rev: { x1: 890, y1: 240, x2: 310, y2: 372, tone: "a" },
+  phone_ps_rev: { x1: 890, y1: 212, x2: 310, y2: 160, tone: "a" },
   agent_llm: { x1: 310, y1: 400, x2: 890, y2: 374, tone: "t" },
-  agent_tx: { x1: 310, y1: 454, x2: 890, y2: 624, tone: "d" },
+  agent_tx: { x1: 310, y1: 454, x2: 890, y2: 624, tone: "a" },
   lan: { x1: 130, y1: 414, x2: 130, y2: 560, tone: "a" },
   udp: { x1: 190, y1: 414, x2: 190, y2: 560, tone: "d" },
   relay_rail: { x1: 250, y1: 414, x2: 250, y2: 560, tone: "t" },
   relay_hop: { x1: 0, y1: 0, x2: 0, y2: 0, tone: "t", d: "M250,472 C490,566 650,548 890,500" },
 };
 
-type StepDef = { nodes: NodeId[]; segs: string[] };
-
 export const SCENARIOS: Record<"chat" | "replay" | "mesh" | "file", StepDef[]> = {
   chat: [
-    { nodes: ["phone"], segs: [] },
-    { nodes: ["phone", "ps"], segs: ["phone_ps"] },
-    { nodes: ["ps", "pc"], segs: ["ps_agent"] },
-    { nodes: ["pc", "llm"], segs: ["agent_llm"] },
-    { nodes: ["pc", "ps", "phone"], segs: ["ps_agent", "phone_ps"] },
+    { nodes: ["phone"], segs: [] , ms: 1400 },
+    { nodes: ["phone", "ps"], segs: ["phone_ps"] , ms: 1600 },
+    { nodes: ["ps", "pc"], segs: ["ps_agent"] , ms: 1600 },
+    { nodes: ["pc", "llm"], segs: ["agent_llm"] , ms: 1600 },
+    { nodes: ["pc", "ps", "phone"], segs: ["ps_agent_rev", "phone_ps_rev"], mark: { x: 352, y: 190, t: "✓", tone: "a" } , ms: 2600 },
   ],
   replay: [
-    { nodes: ["pc"], segs: [] },
-    { nodes: ["pc", "ps"], segs: ["ps_agent"] },
-    { nodes: ["ps", "phone"], segs: ["phone_ps"] },
-    { nodes: ["phone", "ps", "pc"], segs: ["phone_ps", "ps_agent"] },
+    { nodes: ["pc"], segs: [] , ms: 1400 },
+    { nodes: ["pc", "ps"], segs: ["ps_agent_rev"] , ms: 1600 },
+    { nodes: ["ps", "phone"], segs: ["phone_ps_rev"] , ms: 1600 },
+    { nodes: ["phone", "ps", "pc"], segs: ["phone_ps_rev", "ps_agent_rev"], mark: { x: 352, y: 190, t: "✓", tone: "a" } , ms: 2600 },
   ],
   mesh: [
-    { nodes: ["pc"], segs: [] },
-    { nodes: ["pc", "peer"], segs: ["lan"] },
-    { nodes: ["pc"], segs: [] },
-    { nodes: ["pc", "peer"], segs: ["udp"] },
-    { nodes: ["pc"], segs: [] },
-    { nodes: ["pc", "piko", "peer"], segs: ["relay_rail", "relay_hop"] },
-    { nodes: ["pc", "piko", "peer"], segs: ["relay_rail", "relay_hop"] },
+    { nodes: ["pc"], segs: [] , ms: 1400 },
+    { nodes: ["pc", "peer"], segs: ["lan"] , ms: 1600 },
+    { nodes: ["pc"], segs: [], mark: { x: 130, y: 487, t: "✕", tone: "d" } , ms: 1300 },
+    { nodes: ["pc", "peer"], segs: ["udp"] , ms: 1600 },
+    { nodes: ["pc"], segs: [], mark: { x: 190, y: 487, t: "✕", tone: "d" } , ms: 1300 },
+    { nodes: ["pc", "piko", "peer"], segs: ["relay_rail", "relay_hop"] , ms: 1700 },
+    { nodes: ["pc", "piko", "peer"], segs: ["relay_rail", "relay_hop"], mark: { x: 330, y: 556, t: "✓", tone: "a" } , ms: 2600 },
   ],
   file: [
-    { nodes: ["pc"], segs: [] },
-    { nodes: ["pc", "peer"], segs: ["lan"] },
-    { nodes: ["pc"], segs: [] },
-    { nodes: ["pc", "tx"], segs: ["agent_tx"] },
-    { nodes: ["pc", "tx", "peer"], segs: ["agent_tx"] },
+    { nodes: ["pc"], segs: [] , ms: 1400 },
+    { nodes: ["pc", "peer"], segs: ["lan"] , ms: 1600 },
+    { nodes: ["pc"], segs: [], mark: { x: 130, y: 487, t: "✕", tone: "d" } , ms: 1300 },
+    { nodes: ["pc", "tx"], segs: ["agent_tx"] , ms: 1700 },
+    { nodes: ["pc", "tx", "peer"], segs: ["agent_tx"], mark: { x: 620, y: 560, t: "✓", tone: "a" } , ms: 2600 },
   ],
 };
 
@@ -298,6 +301,8 @@ export function SheetBase({
               <line key={i} className={`demo-wire dw-${s.tone}`} x1={s.x1} y1={s.y1} x2={s.x2} y2={s.y2} />
             ),
           )}
+        {/* probe result mark on the current step */}
+        {demo && def?.mark && <Tag x={def.mark.x} y={def.mark.y} t={def.mark.t} tone={def.mark.tone} />}
 
         {/* sheet stamps */}
         <path className="az-mark" d="M28,20 v16 M20,28 h16" />

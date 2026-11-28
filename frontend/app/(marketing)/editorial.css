@@ -1835,7 +1835,7 @@ section {
 /* svg typography — icon-first nodes, minimal text */
 .arch-fig text { font-family: var(--mono); fill: var(--ink); }
 .an-glyph {
-  stroke: var(--ink); stroke-width: 1.8; fill: none;
+  stroke: var(--ink); stroke-width: 1.9; fill: none;
   stroke-linecap: round; stroke-linejoin: round;
 }
 .an-glyph circle { fill: none; }
@@ -1992,7 +1992,7 @@ section {
 }
 @media (prefers-reduced-motion: reduce) {
   .arch-fig-scroll { scroll-behavior: auto; }
-  .pkt, .arch-steps::after, .demo-wire { animation: none; }
+  .pkt, .arch-steps::after, .demo-wire, .arch-demo-cap { animation: none; }
 }
 
 /* ---- topology explorer: tabs + stepwise demo ---- */
@@ -2032,12 +2032,24 @@ section {
 
 /* caption bar under the sheet */
 .arch-demo-bar {
-  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  display: flex; align-items: center; justify-content: flex-start; gap: 14px;
   margin-top: 14px; padding: 12px 16px;
   border: 1px solid var(--line); border-radius: 12px; background: var(--paper-warm);
   min-height: 48px;
 }
-.arch-demo-cap { font: 700 14px/1.5 var(--sans); color: var(--ink); }
+.arch-demo-shot {
+  flex: 0 0 auto; padding: 5px 9px;
+  font: 800 10px/1 var(--mono); letter-spacing: 0.16em; color: var(--accent-ink);
+  border: 1px solid var(--line); border-radius: 999px; background: var(--bone);
+}
+.arch-demo-cap {
+  font: 700 14px/1.5 var(--sans); color: var(--ink);
+  animation: arch-cap-in 0.35s ease both;
+}
+@keyframes arch-cap-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}
 .arch-demo-cap.is-done { color: var(--accent-ink); }
 .arch-demo-dots { display: flex; align-items: center; gap: 7px; flex: 0 0 auto; }
 .arch-demo-dots button {
