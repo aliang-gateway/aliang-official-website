@@ -1802,6 +1802,7 @@ section {
 .arch-hero .display { margin-top: 16px; }
 .arch-hero-lead { margin-top: 18px; max-width: 72ch; }
 .arch-hero-stats { margin-top: 30px; padding-top: 22px; border-top: 1px solid var(--line-soft); }
+.arch-hero-stats .stat { flex: 1; max-width: 300px; }
 .arch-hero .lead { max-width: 70ch; }
 
 /* ---- chapters ---- */
@@ -1815,16 +1816,18 @@ section {
 }
 .arch-chapter-head .display { font-size: clamp(30px, 3.4vw, 52px); }
 .arch-chapter-head .label { margin-bottom: 10px; }
+.arch-tools .arch-chapter-no { margin-top: 34px; }
 .arch-chapter-head .lead { margin-top: 12px; max-width: 70ch; }
 
 /* ---- blueprint plate ---- */
 .arch-plate {
-  position: relative; margin: 26px 0 16px;
-  padding: clamp(12px, 2vw, 24px);
+  position: relative; margin: 26px auto 16px;
+  max-width: 1120px;
+  padding: clamp(10px, 1.6vw, 18px);
   background-color: var(--bone);
   background-image:
-    repeating-linear-gradient(0deg, transparent 0 31px, var(--line-soft) 31px 32px),
-    repeating-linear-gradient(90deg, transparent 0 31px, var(--line-soft) 31px 32px);
+    repeating-linear-gradient(0deg, transparent 0 21px, color-mix(in oklab, var(--line-soft) 62%, transparent) 21px 22px),
+    repeating-linear-gradient(90deg, transparent 0 21px, color-mix(in oklab, var(--line-soft) 62%, transparent) 21px 22px);
   border: 1px solid var(--line); border-radius: 14px;
   box-shadow: var(--shadow-soft);
 }
@@ -1838,21 +1841,22 @@ section {
 /* svg typography — icon-first nodes, minimal text */
 .arch-fig text { font-family: var(--mono); fill: var(--ink); }
 .an-glyph {
-  stroke: var(--ink); stroke-width: 1.9; fill: none;
+  stroke: var(--ink); stroke-width: 1.7; fill: none;
   stroke-linecap: round; stroke-linejoin: round;
 }
 .an-glyph circle { fill: none; }
 .an-cloud .an-glyph { stroke: var(--accent-ink); }
-.at-node-t { font: 700 12px/1.2 var(--sans); fill: var(--ink-soft); letter-spacing: 0.02em; }
-.at-note { font: 500 10px/1.2 var(--mono); fill: var(--ink-faint); }
-.at-zone { font: 800 11px/1 var(--mono); fill: var(--accent-ink); letter-spacing: 0.3em; }
-.at-num { font: 800 11px/1 var(--mono); fill: #a4770f; letter-spacing: 0.08em; }
-.at-stamp { font: 800 10px/1 var(--mono); fill: var(--ink-faint); letter-spacing: 0.22em; }
+.at-node-t { font: 600 11.5px/1.2 var(--sans); fill: var(--ink-soft); letter-spacing: 0.02em; }
+.at-title { font: 700 13.5px/1.2 var(--sans); fill: var(--ink); }
+.at-note { font: 500 9.5px/1.2 var(--mono); fill: var(--ink-faint); }
+.at-zone { font: 800 10px/1 var(--mono); fill: var(--accent-ink); letter-spacing: 0.34em; }
+.at-num { font: 800 10px/1 var(--mono); fill: #a4770f; letter-spacing: 0.08em; }
+.at-stamp { font: 800 9.5px/1 var(--mono); fill: var(--ink-faint); letter-spacing: 0.18em; }
 .at-bg { paint-order: stroke; stroke: var(--bone); stroke-width: 6px; stroke-linejoin: round; }
 
 /* protocol badges pinned on wires (latin tokens, locale-free) */
 .tag-box { fill: var(--bone); stroke: var(--line); stroke-width: 1; }
-.tag-txt { font: 700 10px/1 var(--mono); letter-spacing: 0.12em; fill: var(--ink-soft); }
+.tag-txt { font: 700 9.5px/1 var(--mono); letter-spacing: 0.1em; fill: var(--ink); }
 .tag-a .tag-box { stroke: var(--accent); }
 .tag-a .tag-txt { fill: var(--accent-ink); }
 .tag-t .tag-box { stroke: #a4770f; }
@@ -1865,14 +1869,14 @@ section {
 .tm-t { fill: #a4770f; }
 
 /* svg nodes */
-.an-box { fill: var(--paper-warm); stroke: var(--ink); stroke-width: 1.4; }
-.an-box-cld { fill: var(--bone); stroke: var(--accent-ink); stroke-width: 1.3; }
-.an-chip { fill: var(--paper-warm); stroke: #a4770f; stroke-width: 1.2; stroke-dasharray: 3 4; }
+.an-box { fill: var(--paper-warm); stroke: color-mix(in oklab, var(--ink) 88%, transparent); stroke-width: 1.15; }
+.an-box-cld { fill: var(--bone); stroke: color-mix(in oklab, var(--accent-ink) 85%, transparent); stroke-width: 1.1; }
+.an-chip { fill: var(--paper-warm); stroke: #a4770f; stroke-width: 1; stroke-dasharray: 2.5 3.5; }
 
 /* svg edges */
-.ae-session { stroke: var(--accent); stroke-width: 2; }
-.ae-tunnel { stroke: #a4770f; stroke-width: 1.8; stroke-dasharray: 7 5; }
-.ae-data { stroke: var(--ink-muted); stroke-width: 1.3; stroke-dasharray: 2.5 5; }
+.ae-session { stroke: var(--accent); stroke-width: 1.7; }
+.ae-tunnel { stroke: #a4770f; stroke-width: 1.5; stroke-dasharray: 6 4.5; }
+.ae-data { stroke: var(--ink-muted); stroke-width: 1.15; stroke-dasharray: 2.2 4.5; }
 .ae-dotted { stroke-dasharray: 1.5 6; stroke-linecap: round; }
 .az-sep { stroke: var(--line); stroke-width: 1; stroke-dasharray: 3 7; }
 .az-rule { stroke: var(--line); stroke-width: 1; }
@@ -1883,17 +1887,17 @@ section {
 
 /* signal packets: dashes flowing along the wires (ARCH-01/02) */
 .pkt {
-  fill: none; stroke-width: 2.2; stroke-linecap: round;
-  stroke-dasharray: 4 34; opacity: 0.95; pointer-events: none;
+  fill: none; stroke-width: 1.8; stroke-linecap: round;
+  stroke-dasharray: 3 27; opacity: 0.95; pointer-events: none;
 }
 .pkt-a { stroke: var(--accent); animation: arch-packet 3.6s linear infinite; }
 .pkt-t { stroke: #a4770f; animation: arch-packet 4.4s linear infinite; animation-delay: -1.6s; }
-.pkt-d { stroke: var(--ink-muted); stroke-width: 1.6; animation: arch-packet 5.4s linear infinite; animation-delay: -2.8s; }
+.pkt-d { stroke: var(--ink-muted); stroke-width: 1.3; animation: arch-packet 5.4s linear infinite; animation-delay: -2.8s; }
 .pkt-late { animation-delay: -2.2s; }
-@keyframes arch-packet { to { stroke-dashoffset: -38; } }
+@keyframes arch-packet { to { stroke-dashoffset: -30; } }
 
 /* plates get slightly deeper nodes */
-.an-box { filter: drop-shadow(0 6px 12px rgba(21, 20, 15, 0.1)); }
+
 
 /* interactive legend: hovering a carrier family isolates it on the sheet */
 .arch-plate[data-carrier] .base-wires .ae { opacity: 0.12; transition: opacity 0.2s ease; }
@@ -1920,7 +1924,7 @@ section {
 .arch-legend li[data-carrier]:focus-visible::before { width: 34px; }
 
 /* ---- legend ---- */
-.arch-legend { display: flex; align-items: baseline; gap: 18px; flex-wrap: wrap; padding: 2px 6px 0; }
+.arch-legend { display: flex; align-items: baseline; gap: 18px; flex-wrap: wrap; padding: 2px 6px 0; margin-top: 16px; }
 .arch-legend-title { font: 800 11px/1 var(--mono); letter-spacing: 0.2em; color: var(--accent); }
 .arch-legend ul { display: flex; flex-wrap: wrap; gap: 10px 22px; list-style: none; padding: 0; margin: 0; }
 .arch-legend li { position: relative; padding-left: 34px; font-size: 12.5px; line-height: 1.5; color: var(--ink-soft); }
@@ -1950,12 +1954,12 @@ section {
   border-radius: 14px; padding: 18px 20px 14px; box-shadow: var(--shadow-soft);
 }
 .arch-flow-title {
-  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
   font: 800 11px/1.4 var(--mono); letter-spacing: 0.18em; color: var(--accent);
   padding-bottom: 12px; margin-bottom: 16px; border-bottom: 1px dashed var(--line);
 }
 .arch-flow-tag {
-  flex: 0 0 auto; padding: 5px 9px;
+  flex: 0 0 auto; margin-top: -2px; padding: 5px 9px;
   font: 800 10px/1 var(--mono); letter-spacing: 0.16em; color: var(--ink-faint);
   border: 1px solid var(--line); border-radius: 999px; background: var(--bone);
 }
@@ -2054,18 +2058,18 @@ section {
 .sheet-focus .an-n { opacity: 0.25; transition: opacity 0.35s ease; }
 .an-n { transition: opacity 0.35s ease; }
 .an-n-lit { opacity: 1 !important; }
-.an-n-lit .an-box { stroke: var(--accent); stroke-width: 2; filter: drop-shadow(0 0 7px rgba(20, 122, 79, 0.35)); }
+.an-n-lit .an-box { stroke: var(--accent); stroke-width: 1.6; filter: drop-shadow(0 0 6px rgba(20, 122, 79, 0.28)); }
 .an-n-lit .an-glyph { stroke: var(--accent-ink); }
 
 /* active wires of the current demo step */
 .demo-wire {
-  stroke-width: 3; fill: none; stroke-linecap: round;
-  stroke-dasharray: 10 12; animation: arch-demo 0.8s linear infinite;
+  stroke-width: 2.4; fill: none; stroke-linecap: round;
+  stroke-dasharray: 8 10; animation: arch-demo 0.8s linear infinite;
 }
 .dw-a { stroke: var(--accent); }
 .dw-t { stroke: #a4770f; }
 .dw-d { stroke: var(--ink-muted); }
-@keyframes arch-demo { to { stroke-dashoffset: -22; } }
+@keyframes arch-demo { to { stroke-dashoffset: -18; } }
 
 /* comet head riding the active wire (progressive enhancement: hidden
    entirely where offset-path is unsupported) */
@@ -2083,7 +2087,7 @@ section {
 
 /* arrival ripple on a newly lit node */
 .node-ping {
-  fill: none; stroke: var(--accent); stroke-width: 2; opacity: 0;
+  fill: none; stroke: var(--accent); stroke-width: 1.5; opacity: 0;
   transform-box: fill-box; transform-origin: center;
   animation: arch-ping 0.7s ease-out 1;
 }
@@ -2141,10 +2145,11 @@ section {
 }
 .arch-plate-name { font: 800 13px/1.2 var(--sans); letter-spacing: 0.06em; color: var(--ink-soft); }
 .arch-plate-head .arch-plate-no { margin-left: auto; }
-.arch-plate-no { font: 800 10px/1 var(--mono); letter-spacing: 0.22em; color: #a4770f; }
+.arch-plate-no { font: 800 10px/1 var(--mono); letter-spacing: 0.22em; margin-right: -0.22em; color: #a4770f; }
 
 /* chapter → overview demo jump chip */
-.arch-demo-link-row { margin-top: 22px; }
+.arch-demo-link-row { margin-top: 26px; }
+.arch-demo-link-row .arch-demo-link { margin-left: 5px; }
 .arch-demo-link {
   display: inline-flex; align-items: center; gap: 9px;
   font: 700 12.5px/1 var(--mono); letter-spacing: 0.1em; color: var(--accent-ink);
@@ -2156,4 +2161,12 @@ section {
 .arch-chip-tri {
   width: 0; height: 0; border-style: solid;
   border-width: 4.5px 0 4.5px 7px; border-color: transparent transparent transparent var(--accent);
+}
+
+@media (max-width: 640px) {
+  .arch-tab { padding: 12px 16px; }
+  .arch-fig-scroll {
+    -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 26px), rgba(0, 0, 0, 0.35));
+    mask-image: linear-gradient(90deg, #000 calc(100% - 26px), rgba(0, 0, 0, 0.35));
+  }
 }

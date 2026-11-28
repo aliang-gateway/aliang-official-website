@@ -47,12 +47,12 @@ export async function generateMetadata(): Promise<Metadata> {
   };
 }
 
-function Flow({ title, steps }: { title: string; steps: Step[] }) {
+function Flow({ title, steps, no }: { title: string; steps: Step[]; no: string }) {
   return (
     <div className="arch-flow" data-reveal>
       <div className="arch-flow-title">
         <span>{title}</span>
-        <span className="arch-flow-tag">FLOW-{String(steps.length).padStart(2, "0")}</span>
+        <span className="arch-flow-tag">FLOW-{no}</span>
       </div>
       <ol className="arch-steps">
         {steps.map((s, i) => (
@@ -103,7 +103,7 @@ export default async function ArchitecturePage() {
             {t("heroLabel")}
           </div>
           <h1 className="display" id="arch-title" data-reveal data-reveal-delay="1">
-            {t("heroTitlePre")} <em>{t("heroTitleEm")}</em> {t("heroTitlePost")}
+            {t("heroTitlePre")}<em>{t("heroTitleEm")}</em>{t("heroTitlePost")}
             <span className="dot">.</span>
           </h1>
           <p className="lead arch-hero-lead" data-reveal data-reveal-delay="2">
@@ -176,46 +176,54 @@ export default async function ArchitecturePage() {
                 </>
               )}
               {diagram === "forward" && (
-                <figure className="arch-plate" data-reveal data-reveal-delay="1">
-                  <div className="arch-plate-head">
+                <>
+                  <div className="arch-plate-head" data-reveal data-reveal-delay="1">
                     <span className="arch-plate-name">{t.raw("forwardDiagram.title")}</span>
                     <span className="arch-plate-no">ARCH-03</span>
                   </div>
-                  <ForwardDiagram L={{ ...diagramLabels, ...forwardLabels }} />
-                </figure>
+                  <figure className="arch-plate" data-reveal data-reveal-delay="1">
+                    <ForwardDiagram L={{ ...diagramLabels, ...forwardLabels }} />
+                  </figure>
+                </>
               )}
               {diagram === "terminal" && (
-                <figure className="arch-plate" data-reveal data-reveal-delay="1">
-                  <div className="arch-plate-head">
+                <>
+                  <div className="arch-plate-head" data-reveal data-reveal-delay="1">
                     <span className="arch-plate-name">{t.raw("terminalDiagram.title")}</span>
                     <span className="arch-plate-no">ARCH-04</span>
                   </div>
-                  <TerminalDiagram L={{ ...diagramLabels, ...terminalLabels }} />
-                </figure>
+                  <figure className="arch-plate" data-reveal data-reveal-delay="1">
+                    <TerminalDiagram L={{ ...diagramLabels, ...terminalLabels }} />
+                  </figure>
+                </>
               )}
               {diagram === "mesh" && (
-                <figure className="arch-plate" data-reveal data-reveal-delay="1">
-                  <div className="arch-plate-head">
+                <>
+                  <div className="arch-plate-head" data-reveal data-reveal-delay="1">
                     <span className="arch-plate-name">{t.raw("meshDiagram.title")}</span>
                     <span className="arch-plate-no">ARCH-02</span>
                   </div>
-                  <MeshDiagram L={{ ...diagramLabels, ...meshLabels }} />
-                </figure>
+                  <figure className="arch-plate" data-reveal data-reveal-delay="1">
+                    <MeshDiagram L={{ ...diagramLabels, ...meshLabels }} />
+                  </figure>
+                </>
               )}
 
               <div className="arch-body">
-                <ul className="arch-points" data-reveal>
-                  {s.copy.points.map((p) => (
-                    <li key={p.slice(0, 24)}>{p}</li>
-                  ))}
-                </ul>
-                <Flow title={s.copy.flowTitle} steps={s.copy.steps} />
-              </div>
-              {demoKey && (
-                <div className="arch-demo-link-row" data-reveal>
-                  <DemoLinkChip scenario={demoKey} label={`${demoLabels.chipPre} · ${demoLabels.tabs[demoKey]}`} />
+                <div>
+                  <ul className="arch-points" data-reveal>
+                    {s.copy.points.map((p) => (
+                      <li key={p.slice(0, 24)}>{p}</li>
+                    ))}
+                  </ul>
+                  {demoKey && (
+                    <div className="arch-demo-link-row" data-reveal>
+                      <DemoLinkChip scenario={demoKey} label={`${demoLabels.chipPre} · ${demoLabels.tabs[demoKey]}`} />
+                    </div>
+                  )}
                 </div>
-              )}
+                <Flow title={s.copy.flowTitle} steps={s.copy.steps} no={String(index + 1).padStart(2, "0")} />
+              </div>
             </div>
           </section>
         );
