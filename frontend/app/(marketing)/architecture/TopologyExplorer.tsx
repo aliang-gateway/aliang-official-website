@@ -25,8 +25,19 @@ const STEP_MS = 1600;
  * the other tabs replay a scenario step by step on the same sheet —
  * wires light up segment by segment, nodes glow as the signal arrives.
  */
-export function TopologyExplorer({ L, demo }: { L: DiagramLabels; demo: DemoLabels }) {
+export function TopologyExplorer({
+  L,
+  demo,
+  legend,
+  legendTitle,
+}: {
+  L: DiagramLabels;
+  demo: DemoLabels;
+  legend: { c: string; text: string }[];
+  legendTitle: string;
+}) {
   const [scenario, setScenario] = useState<ScenarioId>("topo");
+  const [carrier, setCarrier] = useState<string | null>(null);
   const [step, setStep] = useState(0);
   const [runId, setRunId] = useState(0);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -86,7 +97,9 @@ export function TopologyExplorer({ L, demo }: { L: DiagramLabels; demo: DemoLabe
           <button
             key={id}
             role="tab"
+            id={`arch-tab-${id}`}
             aria-selected={scenario === id}
+            aria-controls="arch-sheet-panel"
             className="arch-tab"
             onClick={() => select(id)}
           >
@@ -95,9 +108,35 @@ export function TopologyExplorer({ L, demo }: { L: DiagramLabels; demo: DemoLabe
         ))}
       </div>
 
-      <figure className="arch-plate arch-plate-demo" ref={figRef}>
+      <figure
+        className="arch-plate arch-plate-demo"
+        ref={figRef}
+        id="arch-sheet-panel"
+        role="tabpanel"
+        aria-labelledby={`arch-tab-${scenario}`}
+        data-carrier={scenario === "topo" ? (carrier ?? undefined) : undefined}
+      >
         <SheetBase L={L} scenario={scenario} step={step} pingKey={`${scenario}-${runId}-${step}`} />
       </figure>
+
+      <div className="arch-legend">
+        <span className="arch-legend-title">{legendTitle}</span>
+        <ul>
+          {legend.map((l) => (
+            <li
+              key={l.c}
+              data-carrier={l.c}
+              tabIndex={0}
+              onMouseEnter={() => setCarrier(l.c)}
+              onMouseLeave={() => setCarrier(null)}
+              onFocus={() => setCarrier(l.c)}
+              onBlur={() => setCarrier(null)}
+            >
+              {l.text}
+            </li>
+          ))}
+        </ul>
+      </div>
 
       <div className="arch-demo-bar" aria-live="polite">
         {scenario !== "topo" && (

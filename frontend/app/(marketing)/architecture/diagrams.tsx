@@ -217,6 +217,10 @@ export function SheetBase({
   const demo = scenario !== "topo";
   const def = demo ? SCENARIOS[scenario][Math.min(step, SCENARIOS[scenario].length - 1)] : null;
   const litNodes = new Set<NodeId>(def?.nodes ?? []);
+  // ping only the nodes that ENTERED this beat (signal arrival, not a metronome)
+  const prevDef = demo && step > 0 ? SCENARIOS[scenario][Math.min(step - 1, SCENARIOS[scenario].length - 1)] : null;
+  const prevNodes = new Set<NodeId>(prevDef?.nodes ?? []);
+  const isNew = (id: NodeId) => litNodes.has(id) && !prevNodes.has(id);
   const activeSegs = def ? def.segs.map((k) => DEMO_SEGS[k]) : [];
 
   // the transfer node keeps the legacy i18n key "cos" (renamed copy: aliang 传输通道)
@@ -252,18 +256,18 @@ export function SheetBase({
         <line className="az-rule" x1={430} y1={80} x2={780} y2={80} />
         <line className="az-rule" x1={890} y1={80} x2={1130} y2={80} />
 
-        {/* base wires */}
+        {/* base wires (f-* = carrier family, isolated via the legend) */}
         <g className="base-wires">
-          <line className="ae ae-session" x1={310} y1={160} x2={890} y2={212} markerEnd="url(#m-accent)" markerStart="url(#m-accent)" />
-          <line className="ae ae-session" x1={310} y1={372} x2={890} y2={240} markerEnd="url(#m-accent)" markerStart="url(#m-accent)" />
-          <line className="ae ae-tunnel" x1={310} y1={400} x2={890} y2={374} markerEnd="url(#m-tunnel)" />
-          <line className="ae ae-tunnel" x1={310} y1={432} x2={890} y2={494} markerEnd="url(#m-tunnel)" />
-          <line className="ae ae-data" x1={310} y1={454} x2={890} y2={624} markerEnd="url(#m-data)" />
+          <line className="ae ae-session f-a" x1={310} y1={160} x2={890} y2={212} markerEnd="url(#m-accent)" markerStart="url(#m-accent)" />
+          <line className="ae ae-session f-a" x1={310} y1={372} x2={890} y2={240} markerEnd="url(#m-accent)" markerStart="url(#m-accent)" />
+          <line className="ae ae-tunnel f-t" x1={310} y1={400} x2={890} y2={374} markerEnd="url(#m-tunnel)" />
+          <line className="ae ae-tunnel f-t" x1={310} y1={432} x2={890} y2={494} markerEnd="url(#m-tunnel)" />
+          <line className="ae ae-data f-d" x1={310} y1={454} x2={890} y2={624} markerEnd="url(#m-data)" />
           {/* mesh carriers between 02 and 03 */}
-          <line className="ae ae-session" x1={130} y1={414} x2={130} y2={560} markerEnd="url(#m-accent)" markerStart="url(#m-accent)" />
-          <line className="ae ae-data" x1={190} y1={414} x2={190} y2={560} markerEnd="url(#m-data)" markerStart="url(#m-data)" />
-          <line className="ae ae-tunnel ae-dotted" x1={250} y1={414} x2={250} y2={560} markerEnd="url(#m-tunnel)" markerStart="url(#m-tunnel)" />
-          <path className="ae ae-tunnel ae-dotted" d="M250,472 C490,566 650,548 890,500" markerEnd="url(#m-tunnel)" fill="none" />
+          <line className="ae ae-session f-a" x1={130} y1={414} x2={130} y2={560} markerEnd="url(#m-accent)" markerStart="url(#m-accent)" />
+          <line className="ae ae-data f-d" x1={190} y1={414} x2={190} y2={560} markerEnd="url(#m-data)" markerStart="url(#m-data)" />
+          <line className="ae ae-tunnel ae-dotted f-r" x1={250} y1={414} x2={250} y2={560} markerEnd="url(#m-tunnel)" markerStart="url(#m-tunnel)" />
+          <path className="ae ae-tunnel ae-dotted f-r" d="M250,472 C490,566 650,548 890,500" markerEnd="url(#m-tunnel)" fill="none" />
         </g>
         <text className="tag-mini tm-a" x={148} y={486}>{L.tLan}</text>
         <text className="tag-mini tm-d" x={208} y={512}>{L.tUdp}</text>
@@ -277,13 +281,13 @@ export function SheetBase({
         <Tag x={600} y={520} t="TX" tone="d" />
 
         {/* nodes */}
-        <Node id="phone" num="01" title={nodeTitle("phone")} lit={litNodes.has("phone")} pingKey={pingKey} />
-        <Node id="pc" num="02" title={nodeTitle("pc")} lit={litNodes.has("pc")} pingKey={pingKey} />
-        <Node id="peer" num="03" title={nodeTitle("peer")} lit={litNodes.has("peer")} pingKey={pingKey} />
-        <Node id="ps" num="04" title={nodeTitle("ps")} lit={litNodes.has("ps")} cloud pingKey={pingKey} />
-        <Node id="llm" num="05" title={nodeTitle("llm")} lit={litNodes.has("llm")} cloud pingKey={pingKey} />
-        <Node id="piko" num="06" title={nodeTitle("piko")} lit={litNodes.has("piko")} cloud pingKey={pingKey} />
-        <Node id="tx" num="07" title={nodeTitle("tx")} lit={litNodes.has("tx")} cloud pingKey={pingKey} />
+        <Node id="phone" num="01" title={nodeTitle("phone")} lit={litNodes.has("phone")} pingKey={isNew("phone") ? pingKey : undefined} />
+        <Node id="pc" num="02" title={nodeTitle("pc")} lit={litNodes.has("pc")} pingKey={isNew("pc") ? pingKey : undefined} />
+        <Node id="peer" num="03" title={nodeTitle("peer")} lit={litNodes.has("peer")} pingKey={isNew("peer") ? pingKey : undefined} />
+        <Node id="ps" num="04" title={nodeTitle("ps")} lit={litNodes.has("ps")} cloud pingKey={isNew("ps") ? pingKey : undefined} />
+        <Node id="llm" num="05" title={nodeTitle("llm")} lit={litNodes.has("llm")} cloud pingKey={isNew("llm") ? pingKey : undefined} />
+        <Node id="piko" num="06" title={nodeTitle("piko")} lit={litNodes.has("piko")} cloud pingKey={isNew("piko") ? pingKey : undefined} />
+        <Node id="tx" num="07" title={nodeTitle("tx")} lit={litNodes.has("tx")} cloud pingKey={isNew("tx") ? pingKey : undefined} />
 
         {/* always-on packets, topography mode only */}
         {scenario === "topo" && (

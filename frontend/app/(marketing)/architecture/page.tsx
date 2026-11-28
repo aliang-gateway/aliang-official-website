@@ -65,6 +65,7 @@ export default async function ArchitecturePage() {
   const demoLabels = t.raw("demo") as DemoLabels;
   const legend = t.raw("legend") as string[];
   const dockNotes = t.raw("dockNotes") as string[];
+  const heroStats = t.raw("heroStats") as { v: string; k: string }[];
   const peerItems = t.raw("toolsPeerItems") as string[];
   const boardItems = t.raw("toolsBoardItems") as string[];
 
@@ -93,6 +94,14 @@ export default async function ArchitecturePage() {
           <p className="lead arch-hero-lead" data-reveal data-reveal-delay="2">
             {t("heroLead")}
           </p>
+          <div className="hero-stats arch-hero-stats" data-reveal data-reveal-delay="3" aria-label={t("heroStatsAria")}>
+            {heroStats.map((s) => (
+              <div className="stat" key={s.k}>
+                <b>{s.v}</b>
+                <span>{s.k}</span>
+              </div>
+            ))}
+          </div>
         </div>
       </header>
 
@@ -134,16 +143,17 @@ export default async function ArchitecturePage() {
               {diagram === "overview" && (
                 <>
                   <div data-reveal data-reveal-delay="1">
-                    <TopologyExplorer L={diagramLabels} demo={demoLabels} />
-                  </div>
-                  <div className="arch-legend" data-reveal data-reveal-delay="2">
-                    <span className="arch-legend-title">{t("legendTitle")}</span>
-                    <ul>
-                      <li className="lg-session">{legend[0]}</li>
-                      <li className="lg-tunnel">{legend[1]}</li>
-                      <li className="lg-data">{legend[2]}</li>
-                      <li className="lg-relay">{legend[3]}</li>
-                    </ul>
+                    <TopologyExplorer
+                      L={diagramLabels}
+                      demo={demoLabels}
+                      legendTitle={t("legendTitle")}
+                      legend={[
+                        { c: "a", text: legend[0] },
+                        { c: "t", text: legend[1] },
+                        { c: "d", text: legend[2] },
+                        { c: "r", text: legend[3] },
+                      ]}
+                    />
                   </div>
                 </>
               )}
