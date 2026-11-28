@@ -178,7 +178,8 @@ export function TopologyExplorer({
               />
             ))}
             <button className="arch-demo-replay" onClick={replay}>
-              ↺ {demo.replayBtn}
+              <span className="arch-replay-ico" aria-hidden>↺</span>
+              <span>{demo.replayBtn}</span>
             </button>
           </span>
         )}
