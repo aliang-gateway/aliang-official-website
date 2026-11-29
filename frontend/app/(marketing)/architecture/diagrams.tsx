@@ -325,7 +325,7 @@ export function SheetBase({
         <text className="tag-mini tm-t" x={268} y={538}>{L.tPiko}</text>
 
         {/* protocol badges on the wires */}
-        <Tag x={600} y={116} t="REST·WS" tone="a" />
+        <Tag x={600} y={112} t="REST·WS" tone="a" />
         <Tag x={600} y={294} t="WS" tone="a" />
         <Tag x={600} y={374} t="LLM" tone="t" />
         <Tag x={600} y={452} t="TUN" tone="t" />
@@ -406,22 +406,22 @@ export function MeshDiagram({ L }: { L: DiagramLabels }) {
         <g className="an-n">
           <title>{L.pc}</title>
           <rect className="an-box" x={60} y={58} width={240} height={NODE_H} rx={12} />
-          <text className="at-num" x={72} y={138}>01</text>
-          <Glyph name="computer" cx={180} cy={154} />
-          <text className="at-node-t" x={180} y={188} textAnchor="middle">{L.pc}</text>
+          <text className="at-num" x={72} y={78}>01</text>
+          <Glyph name="computer" cx={180} cy={94} />
+          <text className="at-node-t" x={180} y={128} textAnchor="middle">{L.pc}</text>
         </g>
         <g className="an-n">
           <title>{L.peer}</title>
           <rect className="an-box" x={900} y={58} width={240} height={NODE_H} rx={12} />
-          <text className="at-num" x={912} y={138}>02</text>
-          <Glyph name="devices" cx={1020} cy={154} />
-          <text className="at-node-t" x={1020} y={188} textAnchor="middle">{L.peer}</text>
+          <text className="at-num" x={912} y={78}>02</text>
+          <Glyph name="devices" cx={1020} cy={94} />
+          <text className="at-node-t" x={1020} y={128} textAnchor="middle">{L.peer}</text>
         </g>
 
         {/* LAN direct */}
         <line className="ae ae-session" x1={300} y1={90} x2={900} y2={90} markerEnd="url(#m2-accent)" markerStart="url(#m2-accent)" />
         <Tag x={600} y={90} t="LAN" tone="a" />
-        <text className="at-note at-bg" x={600} y={176} textAnchor="middle">{L.lanNote}</text>
+        <text className="at-note at-bg" x={600} y={116} textAnchor="middle">{L.lanNote}</text>
 
         {/* UDP punch */}
         <line className="ae ae-data" x1={300} y1={125} x2={900} y2={125} markerEnd="url(#m2-data)" markerStart="url(#m2-data)" />
