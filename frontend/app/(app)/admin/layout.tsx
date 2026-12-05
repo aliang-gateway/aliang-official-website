@@ -17,6 +17,7 @@ const adminNavItems = [
   { href: "/admin/users", labelKey: "users", icon: "people" },
   { href: "/admin/packages", labelKey: "packages", icon: "inventory_2" },
   { href: "/admin/payments", labelKey: "payments", icon: "receipt_long" },
+  { href: "/admin/assist", labelKey: "assistQueue", icon: "support_agent" },
   { href: "/admin/articles", labelKey: "articles", icon: "article" },
   { href: "/admin/docs", labelKey: "docs", icon: "description" },
   { href: "/admin/config-center", labelKey: "configCenter", icon: "settings" },

@@ -59,6 +59,12 @@ type routes struct {
 	scanLogin                *scanlogin.Service
 	phoneServerAdminURL      string
 	phoneServerAdminPassword string
+	// assist 代理面共用的 PS awt_ 管理会话缓存:复用到临期(剩余不足
+	// phoneServerAssistTokenRefreshAhead 才重铸),避免每个请求都现铸一枚
+	// TTL 全长的全权凭据。phoneServerAssistMu 兼任单飞锁,防并发重铸。
+	phoneServerAssistMu        sync.Mutex
+	phoneServerAssistToken     string
+	phoneServerAssistExpiresAt time.Time
 	// refreshArbiter serializes refreshes per user so concurrent/multi-device
 	// refreshes never reach sub2api twice with the same token (which would trip
 	// its refresh-token replay detection and revoke the whole family).
@@ -1012,6 +1018,13 @@ func RegisterRoutesWithOptions(mux *http.ServeMux, database *sql.DB, opts Routes
 	mux.Handle("PUT /admin/packages/{code}", authenticated(auth.RequireAdmin(http.HandlerFunc(r.handleAdminUpdatePackage))))
 	mux.Handle("DELETE /admin/packages/{code}", authenticated(auth.RequireAdmin(http.HandlerFunc(r.handleAdminDeletePackage))))
 	mux.Handle("GET /admin/payments", authenticated(auth.RequireAdmin(http.HandlerFunc(r.handleAdminListPaymentRecords))))
+	// Admin: Remote-assist sessions (Phase A) — thin proxies in front of the
+	// phone platform server's admin console REST surface (assist_admin_handlers.go).
+	mux.Handle("GET /admin/assist/sessions", authenticated(auth.RequireAdmin(http.HandlerFunc(r.handleAdminAssistListSessions))))
+	mux.Handle("POST /admin/assist/sessions/{id}/approve", authenticated(auth.RequireAdmin(http.HandlerFunc(r.handleAdminAssistSessionApprove))))
+	mux.Handle("POST /admin/assist/sessions/{id}/reject", authenticated(auth.RequireAdmin(http.HandlerFunc(r.handleAdminAssistSessionReject))))
+	mux.Handle("POST /admin/assist/sessions/{id}/end", authenticated(auth.RequireAdmin(http.HandlerFunc(r.handleAdminAssistSessionEnd))))
+	mux.Handle("GET /admin/assist/session-token", authenticated(auth.RequireAdmin(http.HandlerFunc(r.handleAdminAssistSessionToken))))
 	mux.Handle("GET /admin/articles", authenticated(auth.RequireAdmin(http.HandlerFunc(r.handleAdminListArticles))))
 	mux.Handle("POST /admin/articles", authenticated(auth.RequireAdmin(http.HandlerFunc(r.handleAdminCreateArticle))))
 	mux.Handle("GET /admin/articles/{slug}", authenticated(auth.RequireAdmin(http.HandlerFunc(r.handleAdminGetArticle))))
