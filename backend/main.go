@@ -188,18 +188,19 @@ func main() {
 	mux.HandleFunc("GET /healthz", healthzHandler)
 	mux.Handle("/swagger/", httpSwagger.Handler())
 	httpapi.RegisterRoutesWithOptions(mux, database, httpapi.RoutesOptions{
-		UserService:               userSvc,
-		ProxyClient:               proxyClient,
-		StripeClient:              stripeClient,
-		UserUsageCache:            userUsageCache,
-		AdminBootstrapSecret:      cfg.Auth.AdminBootstrapSecret,
-		SQLDialect:                cfg.Database.Driver,
-		Sub2APITokenEncryptionKey: cfg.Sub2APITokenEncryptionKey,
-		PhoneServerAdminURL:       cfg.PhoneServerAdminURL,
-		PhoneServerAdminPassword:  cfg.PhoneServerAdminPassword,
-		TurnstileSecretKey:        cfg.Register.TurnstileSecretKey,
-		RegisterMaxPerIPPerHour:   cfg.Register.MaxPerIPPerHour,
-		RegisterMaxPerEmailPerDay: cfg.Register.MaxPerEmailPerDay,
+		UserService:                 userSvc,
+		ProxyClient:                 proxyClient,
+		StripeClient:                stripeClient,
+		UserUsageCache:              userUsageCache,
+		AdminBootstrapSecret:        cfg.Auth.AdminBootstrapSecret,
+		SQLDialect:                  cfg.Database.Driver,
+		Sub2APITokenEncryptionKey:   cfg.Sub2APITokenEncryptionKey,
+		PhoneServerAdminURL:         cfg.PhoneServerAdminURL,
+		PhoneServerAdminPassword:    cfg.PhoneServerAdminPassword,
+		PhoneServerAdminWSPublicURL: cfg.PhoneServerAdminWSPublicURL,
+		TurnstileSecretKey:          cfg.Register.TurnstileSecretKey,
+		RegisterMaxPerIPPerHour:     cfg.Register.MaxPerIPPerHour,
+		RegisterMaxPerEmailPerDay:   cfg.Register.MaxPerEmailPerDay,
 		// Zero was already defaulted in config; a negative limit means the
 		// operator explicitly disabled that dimension.
 		RegisterBlockDisposableDomains:   cfg.Register.ShouldBlockDisposableDomains(),

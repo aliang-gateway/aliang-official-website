@@ -41,24 +41,25 @@ import (
 )
 
 type routes struct {
-	db                       *sql.DB
-	sqlDialect               string
-	apiKey                   *apikey.Service
-	articleSvc               *article.Service
-	docSvc                   *doc.Service
-	configCenterSvc          *configcenter.Service
-	downloadSvc              *download.Service
-	serviceDirectionSvc      *servicedirection.Service
-	fulfillmentSvc           *fulfillment.Service
-	userSvc                  *user.Service
-	sub2api                  *sub2api.Gateway
-	proxyClient              *proxy.Client
-	stripeClient             *portalstripe.Client
-	userUsageCache           UserUsageCache
-	adminBootstrapSecret     string
-	scanLogin                *scanlogin.Service
-	phoneServerAdminURL      string
-	phoneServerAdminPassword string
+	db                          *sql.DB
+	sqlDialect                  string
+	apiKey                      *apikey.Service
+	articleSvc                  *article.Service
+	docSvc                      *doc.Service
+	configCenterSvc             *configcenter.Service
+	downloadSvc                 *download.Service
+	serviceDirectionSvc         *servicedirection.Service
+	fulfillmentSvc              *fulfillment.Service
+	userSvc                     *user.Service
+	sub2api                     *sub2api.Gateway
+	proxyClient                 *proxy.Client
+	stripeClient                *portalstripe.Client
+	userUsageCache              UserUsageCache
+	adminBootstrapSecret        string
+	scanLogin                   *scanlogin.Service
+	phoneServerAdminURL         string
+	phoneServerAdminPassword    string
+	phoneServerAdminWSPublicURL string
 	// assist 代理面共用的 PS awt_ 管理会话缓存:复用到临期(剩余不足
 	// phoneServerAssistTokenRefreshAhead 才重铸),避免每个请求都现铸一枚
 	// TTL 全长的全权凭据。phoneServerAssistMu 兼任单飞锁,防并发重铸。
@@ -94,8 +95,9 @@ type RoutesOptions struct {
 	Sub2APITokenEncryptionKey string
 	// Companion phone platform server admin API for the best-effort mirror
 	// purge during self-service account deletion. Empty values skip the purge.
-	PhoneServerAdminURL      string
-	PhoneServerAdminPassword string
+	PhoneServerAdminURL         string
+	PhoneServerAdminPassword    string
+	PhoneServerAdminWSPublicURL string
 	// BackgroundCtx, when non-nil, starts the fulfillment retry worker that
 	// drains failed_retryable jobs whose backoff has elapsed. Cancel it to stop
 	// the worker (typically on SIGTERM in main).
@@ -816,27 +818,28 @@ func RegisterRoutesWithOptions(mux *http.ServeMux, database *sql.DB, opts Routes
 	// this broker keeps the upstream token family private.
 	sub2apiGateway := sub2api.NewGateway(opts.ProxyClient, sub2apiauth.NewServiceWithDialectAndKey(database, strings.TrimSpace(opts.SQLDialect), opts.Sub2APITokenEncryptionKey))
 	r := &routes{
-		db:                       database,
-		sqlDialect:               strings.TrimSpace(opts.SQLDialect),
-		apiKey:                   apikey.NewService(database),
-		articleSvc:               article.NewServiceWithDialect(database, strings.TrimSpace(opts.SQLDialect)),
-		docSvc:                   doc.NewService(database, strings.TrimSpace(opts.SQLDialect)),
-		configCenterSvc:          configcenter.NewService(database, strings.TrimSpace(opts.SQLDialect)),
-		downloadSvc:              download.NewService(database, strings.TrimSpace(opts.SQLDialect)),
-		serviceDirectionSvc:      servicedirection.NewService(database, strings.TrimSpace(opts.SQLDialect)),
-		fulfillmentSvc:           fulfillment.NewServiceWithDialect(database, strings.TrimSpace(opts.SQLDialect)),
-		userSvc:                  userSvc,
-		sub2api:                  sub2apiGateway,
-		proxyClient:              opts.ProxyClient,
-		stripeClient:             opts.StripeClient,
-		adminBootstrapSecret:     strings.TrimSpace(opts.AdminBootstrapSecret),
-		userUsageCache:           opts.UserUsageCache,
-		scanLogin:                scanlogin.NewService(database, scanlogin.Options{Dialect: strings.TrimSpace(opts.SQLDialect), Minter: userSvc}),
-		phoneServerAdminURL:      strings.TrimSpace(opts.PhoneServerAdminURL),
-		phoneServerAdminPassword: strings.TrimSpace(opts.PhoneServerAdminPassword),
-		emailVerificationDefault: opts.RegisterEmailVerificationDefault,
-		smtpConfigured:           opts.SmtpConfigured,
-		registerGuard:            newRegisterGuardFromOptions(opts),
+		db:                          database,
+		sqlDialect:                  strings.TrimSpace(opts.SQLDialect),
+		apiKey:                      apikey.NewService(database),
+		articleSvc:                  article.NewServiceWithDialect(database, strings.TrimSpace(opts.SQLDialect)),
+		docSvc:                      doc.NewService(database, strings.TrimSpace(opts.SQLDialect)),
+		configCenterSvc:             configcenter.NewService(database, strings.TrimSpace(opts.SQLDialect)),
+		downloadSvc:                 download.NewService(database, strings.TrimSpace(opts.SQLDialect)),
+		serviceDirectionSvc:         servicedirection.NewService(database, strings.TrimSpace(opts.SQLDialect)),
+		fulfillmentSvc:              fulfillment.NewServiceWithDialect(database, strings.TrimSpace(opts.SQLDialect)),
+		userSvc:                     userSvc,
+		sub2api:                     sub2apiGateway,
+		proxyClient:                 opts.ProxyClient,
+		stripeClient:                opts.StripeClient,
+		adminBootstrapSecret:        strings.TrimSpace(opts.AdminBootstrapSecret),
+		userUsageCache:              opts.UserUsageCache,
+		scanLogin:                   scanlogin.NewService(database, scanlogin.Options{Dialect: strings.TrimSpace(opts.SQLDialect), Minter: userSvc}),
+		phoneServerAdminURL:         strings.TrimSpace(opts.PhoneServerAdminURL),
+		phoneServerAdminPassword:    strings.TrimSpace(opts.PhoneServerAdminPassword),
+		phoneServerAdminWSPublicURL: strings.TrimSpace(opts.PhoneServerAdminWSPublicURL),
+		emailVerificationDefault:    opts.RegisterEmailVerificationDefault,
+		smtpConfigured:              opts.SmtpConfigured,
+		registerGuard:               newRegisterGuardFromOptions(opts),
 	}
 
 	// 注册邮箱验证的运行时开关读取与验码能力注入守卫（构造时 routes 尚未存在）。

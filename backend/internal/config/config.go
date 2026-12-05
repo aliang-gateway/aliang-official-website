@@ -27,6 +27,11 @@ type Config struct {
 	// value is empty the mirror purge is skipped entirely.
 	PhoneServerAdminURL      string `yaml:"phone_server_admin_url"`
 	PhoneServerAdminPassword string `yaml:"phone_server_admin_password"`
+	// PhoneServerAdminWSPublicURL 是浏览器可达的 PS WebSocket 基址(如
+	// wss://ws-vb-phone.aliang.one)。远程协助操作页的 admin WS 从浏览器直连
+	// PS,集群内 admin API 基址(phone_server_admin_url)对浏览器不可解析——
+	// 缺省回落 phone_server_admin_url(仅集群内部署/同域代理形态可用)。
+	PhoneServerAdminWSPublicURL string `yaml:"phone_server_admin_ws_public_url"`
 }
 
 type ServerConfig struct {
@@ -137,6 +142,7 @@ func Load(path string) (*Config, error) {
 	applyEnvString(&cfg.Sub2APITokenEncryptionKey, "SUB2API_TOKEN_ENCRYPTION_KEY")
 	applyEnvString(&cfg.PhoneServerAdminURL, "PHONE_SERVER_ADMIN_URL")
 	applyEnvString(&cfg.PhoneServerAdminPassword, "PHONE_SERVER_ADMIN_PASSWORD")
+	applyEnvString(&cfg.PhoneServerAdminWSPublicURL, "PHONE_SERVER_ADMIN_WS_PUBLIC_URL")
 	applyEnvString(&cfg.Stripe.SecretKey, "STRIPE_SECRET_KEY")
 	applyEnvString(&cfg.Stripe.PublishableKey, "STRIPE_PUBLISHABLE_KEY")
 	applyEnvString(&cfg.Stripe.WebhookSecret, "STRIPE_WEBHOOK_SECRET")
@@ -161,6 +167,7 @@ func (c *Config) applyDefaults() {
 	c.Sub2APITokenEncryptionKey = strings.TrimSpace(c.Sub2APITokenEncryptionKey)
 	c.PhoneServerAdminURL = strings.TrimRight(strings.TrimSpace(c.PhoneServerAdminURL), "/")
 	c.PhoneServerAdminPassword = strings.TrimSpace(c.PhoneServerAdminPassword)
+	c.PhoneServerAdminWSPublicURL = strings.TrimSpace(c.PhoneServerAdminWSPublicURL)
 	c.Stripe.SecretKey = strings.TrimSpace(c.Stripe.SecretKey)
 	c.Stripe.PublishableKey = strings.TrimSpace(c.Stripe.PublishableKey)
 	c.Stripe.WebhookSecret = strings.TrimSpace(c.Stripe.WebhookSecret)

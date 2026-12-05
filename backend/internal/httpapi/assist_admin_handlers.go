@@ -301,8 +301,21 @@ func (r *routes) handleAdminAssistSessionToken(w http.ResponseWriter, req *http.
 
 	writeJSON(w, http.StatusOK, map[string]any{
 		// Original value, scheme untouched (http/ws swapped by the browser).
-		"ps_ws_base_url": r.phoneServerAdminURL,
+		// 浏览器可达基址优先(评审返工):phone_server_admin_url 是集群内
+		// service DNS,浏览器解析不了——配置了 phone_server_admin_ws_public_url
+		// (如 wss://ws-vb-phone.aliang.one)时,操作页 WS 据此直连公开入口。
+		"ps_ws_base_url": r.browserReachablePSBaseURL(),
 		"token":          token,
 		"expires_at":     expiresAt.UTC().Format(time.RFC3339),
 	})
+}
+
+// browserReachablePSBaseURL 浏览器可达的 PS 基址:配置了
+// phone_server_admin_ws_public_url(公开 wss 入口)时优先;缺省回落集群内
+// admin API 基址(仅同域代理/集群内部署形态下浏览器可达)。
+func (r *routes) browserReachablePSBaseURL() string {
+	if u := strings.TrimSpace(r.phoneServerAdminWSPublicURL); u != "" {
+		return u
+	}
+	return r.phoneServerAdminURL
 }
