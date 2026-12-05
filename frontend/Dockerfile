@@ -11,8 +11,11 @@ WORKDIR /app
 
 ARG CDN_URL=""
 ARG STRIPE_CURRENCY=cny
+ARG PS_WS_BASE=""
 ENV NEXT_PUBLIC_CDN_URL=$CDN_URL
 ENV NEXT_PUBLIC_STRIPE_CURRENCY=$STRIPE_CURRENCY
+# 远程协助操作页的 PS 公开 WS 基址(浏览器直连;空=回落 session-token 返回值)
+ENV NEXT_PUBLIC_PS_WS_BASE=$PS_WS_BASE
 
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .

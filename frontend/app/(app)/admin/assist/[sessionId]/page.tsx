@@ -197,7 +197,10 @@ export default function AdminAssistOperationPage() {
         reconnectTimer = setTimeout(() => void connect(), 3000);
         return;
       }
-      const wsBase = entry.baseUrl.replace(/^http/, "ws");
+      // PS 公开 WS 基址(构建期烘焙)优先——session-token 返回的可能是集群内
+      // service DNS,浏览器解析不了(Phase A 评审遗留的部署形态坑)。
+      const configuredBase = process.env.NEXT_PUBLIC_PS_WS_BASE;
+      const wsBase = (configuredBase || entry.baseUrl).replace(/^http/, "ws");
       let socket: WebSocket;
       try {
         socket = new WebSocket(`${wsBase}/ws/admin?token=${encodeURIComponent(entry.token)}`);
