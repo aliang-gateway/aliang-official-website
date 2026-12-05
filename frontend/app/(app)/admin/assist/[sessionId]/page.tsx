@@ -6,6 +6,7 @@ import { useParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 
 import { describeAssistError } from "@/lib/assist-result-codes";
+import { attachRecorder, type AssistRecorder } from "@/lib/assist-iframe-recorder";
 
 import "@xterm/xterm/css/xterm.css";
 
@@ -77,12 +78,22 @@ export default function AdminAssistOperationPage() {
   const params = useParams() as { sessionId?: string | string[] };
   const sessionId = Array.isArray(params?.sessionId) ? params.sessionId[0] : (params?.sessionId ?? "");
 
+  // 操作面板双 Tab:[终端](Phase A 既有 xterm)/ [页面](Phase B 镜像 iframe)。
+  type AssistTab = "terminal" | "page";
+  const [activeTab, setActiveTab] = useState<AssistTab>("terminal");
+
   const [session, setSession] = useState<AssistSession | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [wsState, setWsState] = useState<"connecting" | "connected" | "disconnected">("connecting");
   const [nowTs, setNowTs] = useState(() => Date.now());
   const [isEnding, setIsEnding] = useState(false);
+  // 页面 Tab 专属:rr/nav 错误帧面 + 采集器降级提示(区别于终端族的
+  // terminal.error 通道)。镜像页 401(凭据失效)同样落在这里。
+  const [pageTabError, setPageTabError] = useState<string | null>(null);
+  // iframe load 计数:每次载入(含 iframe 内整页导航)驱动采集器重挂
+  // (新 document 需重新注入 rrweb.record 并重出全量快照)。
+  const [pageFrameEpoch, setPageFrameEpoch] = useState(0);
 
   const wsRef = useRef<WebSocket | null>(null);
   const tokenRef = useRef<{ baseUrl: string; token: string } | null>(null);
@@ -94,10 +105,31 @@ export default function AdminAssistOperationPage() {
   const inputSenderRef = useRef<((data: string) => void) | null>(null);
   const outputWriterRef = useRef<((data: string) => void)>(() => {});
   const sessionIdRef = useRef(sessionId);
+  // 页面 Tab:rr 帧上行出口(WS send 闭包)+ 镜像 iframe + 采集器句柄。
+  const rrSenderRef = useRef<((frame: Record<string, unknown>) => void) | null>(null);
+  const pageFrameRef = useRef<HTMLIFrameElement | null>(null);
+  const recorderRef = useRef<AssistRecorder | null>(null);
 
   const ended = session?.state === "ended";
   const inputEnabled = Boolean(session && session.state === "active" && !ended);
   inputEnabledRef.current = inputEnabled;
+
+  // 镜像子树 scoped cookie(Phase B 鉴权缝):iframe 子资源请求带不了
+  // Authorization 头,把 admin JWT 以 Path 限定的 Cookie 形式供给代理链
+  // (Next catch-all 读 cookie → Bearer → Go → PS)。SameSite=Lax + Secure,
+  // 生命周期跟随本页(卸载即清,不在浏览器留下长期凭据)。
+  useEffect(() => {
+    if (!sessionId) return;
+    const sessionToken = localStorage.getItem(SESSION_TOKEN_STORAGE_KEY) ?? "";
+    const cookieName = `assist_svc_${sessionId}`;
+    const cookiePath = `/api/admin/assist/${sessionId}/service`;
+    if (sessionToken) {
+      document.cookie = `${cookieName}=${encodeURIComponent(sessionToken)}; Path=${cookiePath}; SameSite=Lax; Secure`;
+    }
+    return () => {
+      document.cookie = `${cookieName}=; Path=${cookiePath}; Max-Age=0; SameSite=Lax; Secure`;
+    };
+  }, [sessionId]);
 
   const loadSession = useCallback(async () => {
     if (!sessionId) return;
@@ -188,6 +220,11 @@ export default function AdminAssistOperationPage() {
     inputSenderRef.current = (data: string) => {
       send({ type: "terminal.input", session_id: sessionId, encoding: "text", data });
     };
+    // rr/nav 帧上行出口(页面 Tab 采集器经此进房间):词表与设备协议逐字对齐
+    // (assist.rr.event / assist.rr.snapshot / assist.nav),hub 只做归属闸+转发。
+    rrSenderRef.current = (frame) => {
+      send(frame);
+    };
 
     const connect = async () => {
       const entry = await fetchChannelToken();
@@ -244,6 +281,14 @@ export default function AdminAssistOperationPage() {
         } else if (type === "terminal.error") {
           const detail = typeof message.error === "string" ? message.error : "";
           outputWriterRef.current(`\r\n\x1b[31m${t("operation.errorNotice", { message: detail })}\x1b[0m\r\n`);
+        } else if (type === "error") {
+          // hub 错误帧(共享通道纪律,不 close):rr/nav 族的错误只在页面 Tab
+          // 面上提示(离线/超限/会话终态被拒等);terminal 族已有专用通道。
+          const forType = typeof message.for === "string" ? message.for : "";
+          if (forType.startsWith("assist.")) {
+            const code = typeof message.error === "string" ? message.error : "";
+            setPageTabError(code ? `${code} (${forType})` : forType);
+          }
         }
       });
       socket.addEventListener("close", (event) => {
@@ -286,6 +331,7 @@ export default function AdminAssistOperationPage() {
       if (pingTimer !== null) clearInterval(pingTimer);
       clearInterval(pollTimer);
       inputSenderRef.current = null;
+      rrSenderRef.current = null;
       const socket = wsRef.current;
       wsRef.current = null;
       socket?.close();
@@ -388,6 +434,69 @@ export default function AdminAssistOperationPage() {
     };
   }, []);
 
+  // 页面 Tab 采集器接线:仅页面 Tab + 会话 active 时采集;切走 Tab / 会话离开
+  // active 即拆——增量树状态随之丢失,重新 attach 重出全量快照 → 观看端重建,
+  // 语义自洽(不做后台常采:观看端只需要操作时的画面)。
+  // pageFrameEpoch 由 iframe onLoad 驱动:iframe 内整页导航后是新 document,
+  // 必须重新注入 rrweb.record 并重出全量。
+  useEffect(() => {
+    const iframe = pageFrameRef.current;
+    if (activeTab !== "page" || !inputEnabled || !iframe || pageFrameEpoch === 0) {
+      recorderRef.current?.stop();
+      recorderRef.current = null;
+      return;
+    }
+    const controller = attachRecorder(iframe, {
+      sessionId,
+      emitFrame: (frame) => rrSenderRef.current?.(frame),
+      onNav: (url) => rrSenderRef.current?.({ type: "assist.nav", session_id: sessionId, url }),
+      onError: (stage) => {
+        // 降级纪律:显式提示而非白屏/静默(frame=iframe 不可同源读,
+        // script/record=录制组件没起来,oversize=超硬顶丢弃等下次全量自愈)。
+        setPageTabError(
+          stage === "frame"
+            ? t("operation.pageUnavailable")
+            : stage === "oversize"
+              ? t("operation.pageOversizeSkipped")
+              : t("operation.pageRecorderFailed"),
+        );
+      },
+    });
+    recorderRef.current = controller;
+    return () => {
+      controller?.stop();
+      recorderRef.current = null;
+    };
+  }, [activeTab, inputEnabled, pageFrameEpoch, sessionId, t]);
+
+  // 镜像页鉴权探针:cookie 链失效(凭据过期/重新登录)时 iframe 只会渲染一页
+  // 401 JSON,页面自身无从提示;Tab 打开时先探一拍,把提示显式铺到页面上
+  // (403=设备侧会话闸拒,走 pageUnavailable)。
+  useEffect(() => {
+    if (activeTab !== "page" || !sessionId) return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const response = await fetch(`/api/admin/assist/${encodeURIComponent(sessionId)}/service`, {
+          method: "HEAD",
+          cache: "no-store",
+          credentials: "same-origin",
+        });
+        if (cancelled) return;
+        if (response.status === 401) {
+          setPageTabError(t("operation.pageAuthFailed"));
+        } else if (response.status === 403) {
+          setPageTabError(t("operation.pageUnavailable"));
+        }
+      } catch {
+        // 网络级失败交由 iframe 自身的错误呈现
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [activeTab, sessionId, t]);
+
   sessionIdRef.current = sessionId;
 
   const reasonLabel = (() => {
@@ -465,8 +574,7 @@ export default function AdminAssistOperationPage() {
       </div>
 
       <div className="block-card space-y-3">
-        <h2 className="text-sm font-semibold text-[var(--portal-ink)]">{t("operation.terminalTab")}</h2>
-
+        {/* 三态横幅上提到 Tab 条之上:会话级状态,双 Tab 共用 */}
         {ended ? (
           <div className="rounded-lg border border-[var(--portal-muted)]/40 bg-[var(--portal-clay)] p-3 text-sm text-[var(--portal-muted)]">
             {t("operation.endedBanner")}
@@ -485,18 +593,72 @@ export default function AdminAssistOperationPage() {
           </div>
         ) : null}
 
-        <div className="relative overflow-hidden rounded-xl bg-[#111827]">
-          <div ref={containerRef} className="h-[420px] w-full p-2" />
-          {!inputEnabled ? (
-            <div className="absolute inset-0 flex items-center justify-center bg-[#111827]/70 text-sm text-[var(--portal-muted)]">
-              {ended
-                ? t("operation.endedBanner")
-                : session?.state === "unknown"
-                  ? t("operation.unknownState")
-                  : t("operation.waitingApproval")}
-            </div>
-          ) : null}
+        {/* [终端][页面] nav-pill Tab(先例:admin/config-center) */}
+        <div className="flex gap-2">
+          <button
+            type="button"
+            className={`nav-pill ${activeTab === "terminal" ? "!bg-[var(--portal-clay-strong)] !font-semibold" : ""}`}
+            onClick={() => setActiveTab("terminal")}
+          >
+            {t("operation.terminalTab")}
+          </button>
+          <button
+            type="button"
+            className={`nav-pill ${activeTab === "page" ? "!bg-[var(--portal-clay-strong)] !font-semibold" : ""}`}
+            onClick={() => {
+              setPageTabError(null);
+              setActiveTab("page");
+            }}
+          >
+            {t("operation.pageTab")}
+          </button>
         </div>
+
+        {activeTab === "terminal" ? (
+          <div className="relative overflow-hidden rounded-xl bg-[#111827]">
+            <div ref={containerRef} className="h-[420px] w-full p-2" />
+            {!inputEnabled ? (
+              <div className="absolute inset-0 flex items-center justify-center bg-[#111827]/70 text-sm text-[var(--portal-muted)]">
+                {ended
+                  ? t("operation.endedBanner")
+                  : session?.state === "unknown"
+                    ? t("operation.unknownState")
+                    : t("operation.waitingApproval")}
+              </div>
+            ) : null}
+          </div>
+        ) : (
+          <div className="space-y-2">
+            {/* 页面 Tab 错误面:rr/nav 错误帧 + 采集器降级 + 镜像页鉴权探针 */}
+            {pageTabError ? (
+              <div className="rounded-lg border border-red-400/45 bg-red-500/10 p-3 text-sm text-red-700 dark:border-red-400/60 dark:bg-red-500/20 dark:text-red-300">
+                {pageTabError}
+              </div>
+            ) : null}
+            <div className="relative overflow-hidden rounded-xl bg-white">
+              <iframe
+                ref={pageFrameRef}
+                src={`/api/admin/assist/${encodeURIComponent(sessionId)}/service`}
+                title={t("operation.pageTab")}
+                className="h-[560px] w-full border-0 bg-white"
+                onLoad={() => setPageFrameEpoch((epoch) => epoch + 1)}
+              />
+              {!inputEnabled ? (
+                <div className="absolute inset-0 flex items-center justify-center bg-black/50 text-sm text-white">
+                  {ended
+                    ? t("operation.endedBanner")
+                    : session?.state === "unknown"
+                      ? t("operation.unknownState")
+                      : t("operation.waitingApproval")}
+                </div>
+              ) : pageTabError ? null : (
+                <div className="pointer-events-none absolute bottom-2 left-2 rounded-full bg-emerald-500/90 px-2.5 py-1 text-xs font-medium text-white">
+                  {t("operation.pageRecording")}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
       </div>
     </section>
   );

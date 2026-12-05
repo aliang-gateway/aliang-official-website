@@ -319,3 +319,271 @@ func (r *routes) browserReachablePSBaseURL() string {
 	}
 	return r.phoneServerAdminURL
 }
+
+// ── Phase B:镜像页流式代理(操作页「页面 Tab」的 Go 腿)────────────────
+//
+// 浏览器 iframe(/api/admin/assist/{sid}/service/*,官网同源)→ Next 流式
+// catch-all → 本 handler → PS 流式反代(/api/admin/assist/sessions/{sid}/
+// service/*)→ 集群内网关 public face(Host 伪装)→ 设备 core /assist/service/*
+// (五段闸)→ 本机 dashboard。四跳全流式施工铁律:逐写即 flush、零硬超时、
+// 不实现 ReaderFrom、不缓冲截断——alianggate agent_handler_assist_service.go
+// 的 assistClient / assistServiceFlushWriter(含注释)是本腿的施工对照原文。
+
+// assistProxyClient 镜像页流式专用 client(与 phoneServerHTTPClient 刻意分家):
+//   - Timeout: 0 —— 零硬超时。镜像页的大资产/SSE 事件流不吃 10s 控制面期限,
+//     长流撞上硬超时即半途掐断;生命周期兜底交给 req.Context()(浏览器断开
+//     /上游断开自然取消)。
+//   - CheckRedirect: ErrUseLastResponse —— 不跟随重定向。上游 3xx 原样交回
+//     浏览器裁决(iframe 同源追链);代理腿自作主张跟随会解析进错误 origin,
+//     且与设备腿「点段 301 → 跟随 → 自拨」的审计教训直接互锁。
+//
+// 绝不复用 phoneServerHTTPClient(10s 硬超时)与 forwardPhoneServerBody
+// (1MB LimitReader + 强写 application/json)——两者是为小 JSON 控制面铸的,
+// 搬进流式腿等于把用户反复抱怨的「卡顿感」(小帧滞缓冲、长流硬超时截断)
+// 原样搬进新腿。
+var assistProxyClient = &http.Client{
+	Timeout: 0,
+	CheckRedirect: func(*http.Request, []*http.Request) error {
+		return http.ErrUseLastResponse
+	},
+}
+
+// assistProxyAllowedMethods 镜像面方法白名单(裸路径注册下 Go mux 不分方法,
+// 本闸唯一生效,与设备腿 /assist/service 同口径)。HEAD 随 GET 放行(资产探测);
+// 镜像仪表盘的操作流量是 POST/PUT/PATCH/DELETE 携带的,写方法必须放行
+// (设备腿评审同款修订)。CONNECT/TRACE/OPTIONS 等其余一律 405。
+var assistProxyAllowedMethods = map[string]bool{
+	http.MethodGet:    true,
+	http.MethodHead:   true,
+	http.MethodPost:   true,
+	http.MethodPut:    true,
+	http.MethodPatch:  true,
+	http.MethodDelete: true,
+}
+
+// assistProxyForwardRequestHeaders 请求方向白名单转发头:内容协商类 + 条件
+// 请求族(if-none-match / if-modified-since / if-unmodified-since——etag
+// revalidation 不透传就退化成每次全量 200,四跳 WAN 链把页面 Tab 加载时长
+// 成倍放大;Next 腿白名单同步放行)。浏览器 Authorization / Cookie 绝不下行
+// (凭据只以服务端持有的 awt_ 形态走 x-admin-token;x-admin-* / x-piko-* /
+// x-aliang-* 等一概不透传)。
+var assistProxyForwardRequestHeaders = []string{
+	"Accept",
+	"Content-Type",
+	"Range",
+	"If-None-Match",
+	"If-Modified-Since",
+	"If-Unmodified-Since",
+}
+
+// handleAdminAssistServiceProxy 镜像页流式代理:本 handler 不做任何 body
+// 解析/缓冲(PROXY-FIRST 零解析),请求方向只转白名单头,响应方向整包透传
+// 后逐项剥除敏感/阻断头,逐写即 flush 直通浏览器。
+func (r *routes) handleAdminAssistServiceProxy(w http.ResponseWriter, req *http.Request) {
+	if !assistProxyAllowedMethods[req.Method] {
+		writeError(w, http.StatusMethodNotAllowed, "method not allowed")
+		return
+	}
+	baseURL, password, ok := r.phoneServerAssistReady()
+	if !ok {
+		writeError(w, http.StatusInternalServerError, "phone server admin is not configured")
+		return
+	}
+	sessionID := strings.TrimSpace(req.PathValue("id"))
+	if sessionID == "" {
+		writeError(w, http.StatusBadRequest, "missing session id")
+		return
+	}
+	remainder, dotSegment := assistProxyEscapedRemainder(req, sessionID)
+	if dotSegment {
+		// 点段守卫(与设备腿同防,防御纵深):点段进上游 mux 会 cleanPath
+		// 失配 301,代理腿一旦跟随即形成跨跳自拨放大。Go ServeMux 在路由前
+		// 已清路径,正常形态到不了这里;守卫兜直呼 handler / 未来注册形态
+		// 变更的缝隙。浏览器解析相对 URL 后不会产出点段,零误杀。
+		writeError(w, http.StatusBadRequest, "invalid assist service path")
+		return
+	}
+
+	// 铸凭据可用短期限(控制面小调用,10s);转发必须用 req.Context()——
+	// 镜像流的寿命跟着浏览器请求走,零额外期限。
+	mintCtx, cancelMint := context.WithTimeout(req.Context(), accountDeleteUpstreamTimeout)
+	token, _, err := r.phoneServerAssistAdminToken(mintCtx, baseURL, password)
+	cancelMint()
+	if err != nil {
+		slog.Warn("assist service proxy phone server login failed", "error", err)
+		writeError(w, http.StatusBadGateway, "failed to authenticate with phone server")
+		return
+	}
+
+	// PS 收形:/api/admin/assist/sessions/{sid}/service/<rest>;设备期待前缀
+	// /assist/service/<rest> 并由它自己剥离(平台侧 :id 段入设备前已剥,
+	// 重挂责任在 PS 腿)。remainder 用转义形态,避免二次解码破坏含 %XX 的资产名。
+	target := baseURL + "/api/admin/assist/sessions/" + url.PathEscape(sessionID) + "/service" + remainder
+	if req.URL.RawQuery != "" {
+		target += "?" + req.URL.RawQuery
+	}
+
+	var body io.Reader
+	if req.Body != nil && req.Method != http.MethodGet && req.Method != http.MethodHead {
+		body = req.Body
+	}
+	upReq, err := http.NewRequestWithContext(req.Context(), req.Method, target, body)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "failed to build phone server request")
+		return
+	}
+	if req.ContentLength >= 0 {
+		upReq.ContentLength = req.ContentLength // 精确透传长度,写方法不退化 chunked
+	}
+	for _, name := range assistProxyForwardRequestHeaders {
+		if value := req.Header.Get(name); value != "" {
+			upReq.Header.Set(name, value)
+		}
+	}
+	// PS 管理面凭据(isAdminConsoleRequest 闸):awt_ 只在服务端 hop 之间流动,
+	// 不落浏览器、不进设备。
+	upReq.Header.Set("x-admin-token", token)
+	upReq.Header.Set("x-admin-console", "1")
+
+	resp, err := assistProxyClient.Do(upReq)
+	if err != nil {
+		slog.Warn("assist service proxy phone server request failed", "session_id", sessionID, "error", err)
+		writeError(w, http.StatusBadGateway, "phone server request failed")
+		return
+	}
+	defer resp.Body.Close()
+
+	// 响应头整包透传后逐项剥除(白名单拷贝会丢上游自定义头,拷贝再剥只掐
+	// 命中的):Set-Cookie(设备腿已剥,防御性再剥——凭据绝不渗进官网 origin)、
+	// 逐跳头、iframe 阻断头。
+	copyHeaders(w.Header(), resp.Header)
+	w.Header().Del("Set-Cookie")
+	stripAssistProxyFrameHeaders(w.Header())
+	stripAssistProxyHopByHopHeaders(w.Header())
+
+	w.WriteHeader(resp.StatusCode)
+	// 逐写即 flush(头发出后才装包装;不支持 Flusher 的底层不包,行为同改前)。
+	if flusher, ok := w.(http.Flusher); ok {
+		w = assistProxyFlushWriter{ResponseWriter: w, flush: flusher.Flush}
+	}
+	if _, err := io.Copy(w, resp.Body); err != nil {
+		// 头已发出,状态无法回改;断流按日志透出(浏览器侧表现为连接截断)。
+		slog.Warn("assist service proxy copy failed", "session_id", sessionID, "error", err)
+	}
+}
+
+// assistProxyFlushWriter Write 后即 flush 的流穿包装(照 alianggate
+// assistServiceFlushWriter 原文移植)。刻意不实现 ReaderFrom——io.Copy 优先
+// 走 ReadFrom 通道会绕过 per-Write flush,小帧滞 2KB bufio 缓冲的迟滞原样
+// 复现;嵌入字段是 http.ResponseWriter 接口,底层具体类型的 ReadFrom 不外露,
+// io.Copy 恒走 per-Write 通道。
+type assistProxyFlushWriter struct {
+	http.ResponseWriter
+	flush func()
+}
+
+func (w assistProxyFlushWriter) Write(data []byte) (int, error) {
+	n, err := w.ResponseWriter.Write(data)
+	w.flush()
+	return n, err
+}
+
+// copyHeaders 整包拷贝(直拷式,保留上游自定义头)。
+func copyHeaders(dst, src http.Header) {
+	for name, values := range src {
+		for _, value := range values {
+			dst.Add(name, value)
+		}
+	}
+}
+
+// stripAssistProxyFrameHeaders 剥 iframe 阻断头(与设备腿 stripAssistFrameHeaders
+// 同语义):X-Frame-Options 全剥;CSP 仅摘 frame-ancestors 指令、其余指令逐字
+// 透传(改写整条 CSP 会连脚本白名单一起丢);摘空整条 CSP 则删头(纯
+// frame-ancestors 的 CSP 留空值是畸形头)。CSP-Report-Only 不拦嵌入,原样透传。
+func stripAssistProxyFrameHeaders(header http.Header) {
+	header.Del("X-Frame-Options")
+	values := header.Values("Content-Security-Policy")
+	if len(values) == 0 {
+		return
+	}
+	var kept []string
+	for _, value := range values {
+		if filtered := filterAssistProxyCSPFrameAncestors(value); filtered != "" {
+			kept = append(kept, filtered)
+		}
+	}
+	header.Del("Content-Security-Policy")
+	for _, value := range kept {
+		header.Add("Content-Security-Policy", value)
+	}
+}
+
+// filterAssistProxyCSPFrameAncestors 从单条 CSP 值里摘 frame-ancestors 指令
+// (指令名大小写不敏感,分号分隔),返回其余指令的分号重组;全摘/原本为空
+// 返回空串。
+func filterAssistProxyCSPFrameAncestors(value string) string {
+	var kept []string
+	for _, directive := range strings.Split(value, ";") {
+		fields := strings.Fields(directive)
+		if len(fields) == 0 {
+			continue
+		}
+		if strings.EqualFold(fields[0], "frame-ancestors") {
+			continue
+		}
+		kept = append(kept, strings.TrimSpace(directive))
+	}
+	return strings.Join(kept, "; ")
+}
+
+// stripAssistProxyHopByHopHeaders 剥逐跳头(RFC 7230 §6.1):固定族 + Connection
+// 头点名的连接私有头(先取点名清单再删头,顺序不能反)。
+func stripAssistProxyHopByHopHeaders(header http.Header) {
+	var connectionNamed []string
+	for _, value := range header.Values("Connection") {
+		for _, token := range strings.Split(value, ",") {
+			if name := strings.TrimSpace(token); name != "" {
+				connectionNamed = append(connectionNamed, name)
+			}
+		}
+	}
+	for _, name := range []string{
+		"Connection", "Keep-Alive", "Proxy-Authenticate", "Proxy-Authorization",
+		"TE", "Trailer", "Transfer-Encoding", "Upgrade",
+	} {
+		header.Del(name)
+	}
+	for _, name := range connectionNamed {
+		header.Del(name)
+	}
+}
+
+// assistProxyEscapedRemainder 取镜像子树其余段:优先从转义路径按挂载前缀切割
+// (避免二次解码破坏含 %XX 的资产名);失配(Go mux 已按同形前缀匹配,理论
+// 不可达)回落解码通配段重组。第二返回值=点段命中(mux 通配值已解码,
+// %2e/%2e%2e 变体在此成为字面点段,判定全覆盖)。
+func assistProxyEscapedRemainder(req *http.Request, sessionID string) (string, bool) {
+	escaped := req.URL.EscapedPath()
+	mount := "/admin/assist/sessions/" + url.PathEscape(sessionID) + "/service"
+	remainder := ""
+	if strings.HasPrefix(escaped, mount) {
+		remainder = strings.TrimPrefix(escaped, mount)
+	} else {
+		remainder = "/" + strings.Trim(req.PathValue("path"), "/")
+	}
+	if remainder == "" {
+		remainder = "/"
+	}
+	return remainder, assistProxyPathHasDotSegment(req.PathValue("path"))
+}
+
+// assistProxyPathHasDotSegment 点段守卫:任一切段为 "."/".." 即真。
+func assistProxyPathHasDotSegment(pathValue string) bool {
+	for _, segment := range strings.Split(pathValue, "/") {
+		if segment == "." || segment == ".." {
+			return true
+		}
+	}
+	return false
+}

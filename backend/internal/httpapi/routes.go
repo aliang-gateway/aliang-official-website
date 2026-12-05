@@ -1028,6 +1028,15 @@ func RegisterRoutesWithOptions(mux *http.ServeMux, database *sql.DB, opts Routes
 	mux.Handle("POST /admin/assist/sessions/{id}/reject", authenticated(auth.RequireAdmin(http.HandlerFunc(r.handleAdminAssistSessionReject))))
 	mux.Handle("POST /admin/assist/sessions/{id}/end", authenticated(auth.RequireAdmin(http.HandlerFunc(r.handleAdminAssistSessionEnd))))
 	mux.Handle("GET /admin/assist/session-token", authenticated(auth.RequireAdmin(http.HandlerFunc(r.handleAdminAssistSessionToken))))
+	// Admin: Remote-assist page mirror streaming proxy (Phase B) — bare mode
+	// (all-methods) subtree registration; the method whitelist lives in the
+	// handler itself (assistProxyAllowedMethods), because a bare mux pattern
+	// never dispatches by method. Go 1.22 mux precedence: method-qualified
+	// patterns (approve/reject/end above) win their exact path+method, this
+	// wildcard subtree covers everything under /service/ only, disjoint sets.
+	// 镜像页四跳全流式链的 Go 腿:逐写 flush、零硬超时、不缓冲截断
+	// (assist_admin_handlers.go 头注)。
+	mux.Handle("/admin/assist/sessions/{id}/service/{path...}", authenticated(auth.RequireAdmin(http.HandlerFunc(r.handleAdminAssistServiceProxy))))
 	mux.Handle("GET /admin/articles", authenticated(auth.RequireAdmin(http.HandlerFunc(r.handleAdminListArticles))))
 	mux.Handle("POST /admin/articles", authenticated(auth.RequireAdmin(http.HandlerFunc(r.handleAdminCreateArticle))))
 	mux.Handle("GET /admin/articles/{slug}", authenticated(auth.RequireAdmin(http.HandlerFunc(r.handleAdminGetArticle))))
